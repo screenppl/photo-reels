@@ -97,7 +97,6 @@ h3{font:600 20px/1.2 Gabarito,Figtree,sans-serif;margin:14px 0 0}
   <p class="soft" id="songNote"></p>
   <div class="list" id="songs"></div>
   <div class="row"><button id="more">More songs</button><button id="live">Most popular today</button></div>
-  <p class="soft" id="credit" hidden></p>
   <div id="soundBox" class="list" hidden><h3>Trending sounds</h3>
     <p class="soft">Choosing one also suggests a look and opening words. Most can only be heard in Instagram.</p>
     <div class="list" id="sounds"></div>
@@ -108,10 +107,15 @@ h3{font:600 20px/1.2 Gabarito,Figtree,sans-serif;margin:14px 0 0}
 .looks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .looks button{display:grid;justify-items:start;align-content:start;text-align:left;gap:4px;padding:14px;line-height:1.3}
 .looks small{font-weight:400;font-size:14px}
+.write{position:relative;display:grid}.write svg{position:absolute;left:14px;top:17px;color:var(--grass);pointer-events:none}
+#line{padding:14px 82px 14px 46px;border-color:var(--grass)}#line::placeholder{color:var(--soft);opacity:1}
+#clear{position:absolute;right:6px;top:6px;min-height:44px;border:0;font-size:15px;background:none}
 input[type=text]{width:100%;min-height:52px;border:2px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--bg)}
 .make{position:fixed;inset:auto 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:2px solid var(--line);z-index:5}
 .make{display:flex;gap:14px;align-items:center;justify-content:center}.make button{max-width:608px}
-#mini{width:62px;height:110px;border-radius:10px;flex:none;background:#000;cursor:pointer}
+.mini{width:62px;height:110px;flex:none;border-radius:10px;background:var(--line)}
+#mini{display:block;width:62px;height:110px;border-radius:10px;background:#000;cursor:pointer;transform-origin:0 100%;transition:transform .45s cubic-bezier(.3,.9,.3,1),border-radius .45s,box-shadow .45s;will-change:transform}
+#mini.big{box-shadow:0 3px 14px rgb(0 0 0/.55)}
 @media(min-width:860px){.make{left:41.6667%}}
 </style>
 <section>
@@ -120,13 +124,16 @@ input[type=text]{width:100%;min-height:52px;border:2px solid var(--line);border-
   <div class="row" id="pace" aria-label="Pace"><button data-v="2">Slower</button><button data-v="1">Normal</button><button data-v="0.5">Quicker</button></div>
 </section>
 <section>
-  <h2>Opening words</h2>
-  <p class="soft">Shown at the start. Leave empty for none.</p>
-  <input type="text" id="line" maxlength="60" aria-label="Opening words" autocomplete="off">
+  <h2><label for="line">Opening words</label></h2>
+  <p class="soft">Optional. Write anything you like, and it appears at the start of the reel.</p>
+  <div class="write"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 19l1-4.5L15 3.5a1.8 1.8 0 0 1 2.5 0l1 1a1.8 1.8 0 0 1 0 2.5L7.500 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+    <input type="text" id="line" maxlength="60" placeholder="Write your own words here" autocomplete="off" enterkeyhint="done"><button id="clear" hidden>Clear</button></div>
+  <p class="soft">Or tap an idea:</p>
   <div class="row" id="lines"></div>
 </section>
+<p class="soft" id="credit" hidden style="font-size:13px"></p>
 </main></div>
-<div class="make" id="bar2" hidden><canvas id="mini" width="124" height="220" role="img" aria-label="Small preview" hidden></canvas><button class="main" id="make">Make my reel</button></div>
+<div class="make" id="bar2" hidden><div class="mini" id="miniBox" hidden><canvas id="mini" width="360" height="640" role="button" tabindex="0" aria-label="Small preview. Tap to enlarge."></canvas></div><button class="main" id="make">Make my reel</button></div>
 
 <style>
 dialog{border:0;border-radius:22px;padding:20px;width:min(94vw,460px);max-height:94vh;overflow:auto;background:var(--bg);color:var(--ink)}
@@ -165,7 +172,7 @@ const LOOKS={
  gallery:{n:"Gallery frame",d:"Whole picture on white, nothing cropped.",sec:2.1,fade:.2}};
 const LINES=["Wait for the last one","Which one is your favourite?","Best walk of the year","Someone was a very good dog","I had to stop the car","Happy place"];
 let photos=[],sel=-1,sample=true,hist=[],playing=false,t0=0,tNow=0,full=false,live=null,job=0;
-const S={look:"",pace:1,line:"Wait for the last one",song:null};
+const S={look:"",pace:1,line:"",song:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem("photo-reels")||"{}"))}catch(e){}
 Object.assign(S,window.claude?.hot?.data||{});
 window.claude?.hot?.snapshot?.(()=>({look:S.look,pace:S.pace,line:S.line,song:S.song}));
@@ -323,7 +330,7 @@ async function loadLive(){const b=$("live");b.disabled=true;b.textContent="Loadi
     full=true;b.hidden=true}catch(e){b.textContent="Not available here"}drawSongs()}
 // A trending sound suggests a look and opening words, unless she has already picked her own. Going back to a song undoes that.
 let before=null;
-function suggest(s){const mine=!LINES.includes(S.line)&&!SOUNDS().some(q=>q.line==S.line);
+function suggest(s){const mine=S.line.trim()&&!LINES.includes(S.line)&&!SOUNDS().some(q=>q.line==S.line);
   if(before&&S.look==before.look2&&S.line==before.line2){S.look=before.look;S.line=before.line;S.auto=before.auto}before=null;
   if(SOUNDS().includes(s)){const b={look:S.look,line:S.line,auto:S.auto};if(S.auto!==false&&LOOKS[s.look])S.look=s.look;if(!mine&&s.line)S.line=s.line;before={...b,look2:S.look,line2:S.line}}
   $("line").value=S.line}
@@ -345,10 +352,16 @@ function feed(t,tl){for(const o of tl.c){const p=photos[o.i],el=p.el;if(!el)cont
   if(playing&&t>=o.at&&t<o.end){const w=clipTime(p,o,t);if(el.paused){if(Math.abs(el.currentTime-w)>.15)el.currentTime=w;el.play().catch(()=>{})}else if(Math.abs(el.currentTime-w)>.4&&!el.seeking)el.currentTime=w;
     if(el.readyState>1&&!el.seeking){const k=Math.min(1,800/Math.max(p.w,p.h));p.live||=canvas(p.w*k,p.h*k);p.live.getContext("2d").drawImage(el,0,0,p.live.width,p.live.height);p.shown=true}}
   else{if(!el.paused)el.pause();if(t<o.at){p.shown=false;if(playing&&!el.seeking&&Math.abs(el.currentTime-p.start)>.1)el.currentTime=p.start}}}}
-function paint(t){if(!photos.length)return;const tl=timeline();feed(t,tl);render(cx,...sizes,t,tl,shot);if(away)mx.drawImage($("cv"),0,0,124,220)}
+function paint(t){if(!photos.length)return;const tl=timeline();feed(t,tl);render(cx,...sizes,t,tl,shot);if(away)mx.drawImage($("cv"),0,0,360,640)}
 // Once the big preview scrolls off, a small copy stays beside the button so every change is visible.
-function bar(){mini.hidden=!away;$("bar2").hidden=sample&&!away;$("make").textContent=sample?"Choose pictures and videos":"Make my reel";if(away)mx.drawImage($("cv"),0,0,124,220)}
-const seen=new IntersectionObserver(e=>{away=!e[0].isIntersecting;bar()},{threshold:.35});seen.observe($("cv"));mini.onclick=()=>$("cv").scrollIntoView({behavior:"smooth",block:"center"});
+// It grows for a few seconds when the look changes, then shrinks back. A tap grows or shrinks it, and scrolling shrinks it.
+let growT=0,grownAt=0;
+function shrinkMini(){clearTimeout(growT);if(!mini.classList.contains("big"))return;mini.classList.remove("big");mini.style.transform=mini.style.borderRadius=""}
+function grow(){if(!away)return;const w=Math.min(innerWidth*.54,250,(innerHeight-190)*.5625),k=w/62,c=timeline().c[0];if(k<1.2)return;
+  mini.classList.add("big");mini.style.transform=`translateY(-134px) scale(${k})`;mini.style.borderRadius=16/k+"px";grownAt=scrollY;clearTimeout(growT);growT=setTimeout(shrinkMini,clamp(c.d*1000+1500,3000,5000))}
+addEventListener("scroll",()=>{if(Math.abs(scrollY-grownAt)>40)shrinkMini()},{passive:true});
+function bar(){$("miniBox").hidden=!away;if(!away)shrinkMini();$("bar2").hidden=sample&&!away;$("make").textContent=sample?"Choose pictures and videos":"Make my reel";if(away)mx.drawImage($("cv"),0,0,360,640)}
+const seen=new IntersectionObserver(e=>{away=!e[0].isIntersecting;bar()},{threshold:.35});seen.observe($("cv"));mini.onclick=()=>{if(mini.classList.contains("big"))shrinkMini();else{if(!playing)start();grow()}};mini.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();mini.click()}};
 function tick(){cancelAnimationFrame(raf);if(!playing)return;const T=timeline().total,a=heard==S.song&&!audio.paused&&audio.currentTime>0;
   tNow=a?Math.max(0,audio.currentTime-audioOff):(performance.now()-t0)/1000;
   if(tNow>=T||audio.ended&&a){t0=performance.now();tNow=0;if(a)audio.currentTime=audioOff}
@@ -368,8 +381,8 @@ function draw(){tiles();
     for(const b of $("hold").children)b.setAttribute("aria-pressed",+b.dataset.v==p.hold);
     $("left").disabled=$("first").disabled=sel==0;$("right").disabled=sel==photos.length-1;$("del").disabled=photos.length<2;$("again").disabled=photos.length>19}
   for(const b of $("pace").children)b.setAttribute("aria-pressed",b.dataset.v==S.pace);
-  $("looks").replaceChildren(...Object.entries(LOOKS).map(([k,l])=>{const b=document.createElement("button"),s=document.createElement("small");b.dataset.v=k;b.append(l.n,s);s.textContent=l.d;b.setAttribute("aria-pressed",k==S.look);b.onclick=()=>{S.look=k;S.auto=false;keep();draw();start()};return b}));
-  $("lines").replaceChildren(...LINES.map(t=>{const b=document.createElement("button");b.textContent=t;b.setAttribute("aria-pressed",t==S.line);b.onclick=()=>{S.line=$("line").value=t;draw();start()};return b}));
+  $("looks").replaceChildren(...Object.entries(LOOKS).map(([k,l])=>{const b=document.createElement("button"),s=document.createElement("small");b.dataset.v=k;b.append(l.n,s);s.textContent=l.d;b.setAttribute("aria-pressed",k==S.look);b.onclick=()=>{S.look=k;S.auto=false;keep();draw();start();grow()};return b}));
+  $("lines").replaceChildren(...LINES.map(t=>{const b=document.createElement("button");b.textContent=t;b.setAttribute("aria-pressed",t==S.line);b.onclick=()=>{S.line=$("line").value=t==S.line?"":t;draw();start();grow()};return b}));$("clear").hidden=!S.line;
   drawSongs();stats();info()}
 let allSounds=false;
 function drawSongs(){const l=ranked();if(!S.song||!find(S.song))S.song=l[0]?key(l[0]):null;
@@ -409,8 +422,10 @@ st.onpointerdown=e=>{const b=e.target.closest("button");if(!b||e.button)return;s
 st.onpointermove=e=>{if(!g||e.pointerId!=g.id)return;g.x=e.clientX;if(g.on)slide();else if(Math.abs(g.x-g.x0)>7){if(g.mouse)lift();else{clearTimeout(g.timer);g=null}}};
 const drop=()=>{if(!g)return;clearTimeout(g.timer);cancelAnimationFrame(g.r);const was=g;g=null;if(!was.on)return;skip=true;setTimeout(()=>skip=false,60);const order=[...st.children].map(b=>b._p),cur=photos[sel];if(order.some((p,i)=>p!=photos[i])){snap();photos=order;sel=cur?photos.indexOf(cur):-1}draw()};
 st.onpointerup=st.onpointercancel=drop;st.addEventListener("touchmove",e=>{if(g?.on)e.preventDefault()},{passive:false});st.oncontextmenu=e=>e.preventDefault();
-$("pace").onclick=e=>{if(!e.target.dataset.v)return;S.pace=+e.target.dataset.v;keep();draw();start()};
-$("line").oninput=e=>{S.line=e.target.value;for(const b of $("lines").children)b.setAttribute("aria-pressed",b.textContent==S.line);if(!playing)paint(.6)};
+$("pace").onclick=e=>{if(!e.target.dataset.v)return;S.pace=+e.target.dataset.v;keep();draw();start();grow()};
+$("clear").onclick=()=>{S.line=$("line").value="";draw();start();$("line").focus()};
+$("line").onkeydown=e=>{if(e.key=="Enter")e.target.blur()};$("line").onchange=()=>{draw();start();setTimeout(grow,350)};
+$("line").oninput=e=>{S.line=e.target.value;$("clear").hidden=!S.line;for(const b of $("lines").children)b.setAttribute("aria-pressed",b.textContent==S.line);if(!playing)paint(.6)};
 $("moreSounds").onclick=()=>{allSounds=true;drawSongs()};$("more").onclick=()=>{full=true;drawSongs()};$("live").onclick=loadLive;
 
 /* ---------- making the video ---------- */
@@ -434,7 +449,7 @@ async function encode(me,on){const W=1080,H=1920,tl=timeline(),N=Math.round(tl.t
       render(x,W,H,t,tl,big.get);await src.add(t,1/FPS);if(f%5==0){on(f/N);await new Promise(r=>setTimeout(r))}}
     await out.finalize()}catch(e){try{await out.cancel()}catch(_){}throw e}finally{for(const v of films)v.it?.return?.()}
   return new Blob([out.target.buffer],{type:"video/mp4"})}
-$("make").onclick=async()=>{if(sample){$("files").click();return}stop();drawSongs();const me=++job,s=song();$("dt").textContent="Making your reel";for(const i of["vid","err","done"])$(i).hidden=true;$("busy").hidden=false;$("bar").value=0;$("close").textContent="Cancel";$("saveNote").textContent="";$("dlg").showModal();let lock;
+$("make").onclick=async()=>{shrinkMini();if(sample){$("files").click();return}stop();drawSongs();const me=++job,s=song();$("dt").textContent="Making your reel";for(const i of["vid","err","done"])$(i).hidden=true;$("busy").hidden=false;$("bar").value=0;$("close").textContent="Cancel";$("saveNote").textContent="";$("dlg").showModal();let lock;
   try{lock=await navigator.wakeLock?.request("screen")}catch(e){}
   try{await document.fonts.load("700 90px Gabarito");const b=await encode(me,v=>$("bar").value=v);if(!b||me!=job)return;result=new File([b],`reel-${today()}.mp4`,{type:"video/mp4"});
     if(vurl)URL.revokeObjectURL(vurl);$("vid").src=vurl=URL.createObjectURL(result);$("vid").hidden=$("done").hidden=false;$("vid").play().catch(()=>{});$("dt").textContent="Your reel is ready";
