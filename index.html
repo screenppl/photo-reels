@@ -91,6 +91,10 @@ input[type=range]{width:100%;height:44px;accent-color:var(--grass);display:block
 .song i{font-style:normal;width:52px;height:52px;border-radius:12px;background:var(--gold);display:grid;place-items:center}
 .song strong{display:block;line-height:1.25}.song small{display:block;font-size:14px;font-weight:400;opacity:.85;line-height:1.35}
 .list{display:grid;gap:8px}
+h3{font:600 20px/1.2 Gabarito,Figtree,sans-serif;margin:14px 0 0}
+.sound{border:2px solid var(--line);border-radius:14px;overflow:hidden}.sound .song{border:0;border-radius:0}
+.sound a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-weight:600;font-size:15px;color:inherit;text-decoration:none;border-top:2px solid var(--line)}
+.sound.on{border-color:var(--grass)}
 </style>
 <section>
   <h2>Music</h2>
@@ -98,6 +102,10 @@ input[type=range]{width:100%;height:44px;accent-color:var(--grass);display:block
   <div class="list" id="songs"></div>
   <div class="row"><button id="more">More songs</button><button id="live">Most popular today</button></div>
   <p class="soft" id="credit" hidden></p>
+  <div id="soundBox" class="list" hidden><h3>Trending sounds</h3>
+    <p class="soft">Choosing one also suggests a look and opening words. Most can only be heard in Instagram.</p>
+    <div class="list" id="sounds"></div>
+    <button id="moreSounds">More sounds</button></div>
 </section>
 
 <style>
@@ -140,7 +148,7 @@ ol{margin:0;padding-left:1.3em;display:grid;gap:10px}
   <div id="done" hidden style="display:grid;gap:14px">
     <button class="main" id="save">Save the reel</button><p class="soft" id="saveNote" role="status"></p>
     <ol><li>Tap <b>Save the reel</b>, then <b>Save Video</b>. It goes to your Photos.</li>
-    <li id="igStep"></li><li>Slide the song until the changes land on the beat, then post.</li></ol>
+    <li id="igStep"></li><li>Slide the audio until the changes land on the beat, then post.</li></ol>
     <a class="btn" id="ig" target="_blank" rel="noopener"></a>
   </div>
   <button id="close">Cancel</button>
@@ -298,8 +306,8 @@ function render(x,W,H,t,tl,get){
 /* ---------- music ---------- */
 const DATA=()=>window.SONGS||{updated:"",list:[]},key=s=>s.title+"|"+s.artist,audio=new Audio();audio.preload="auto";let audioOff=0,heard="";
 const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
-const find=k=>[...DATA().list,...(live||[])].find(s=>key(s)==k);
-function ranked(){const l=DATA().list.filter(s=>!s.until||s.until>=today());return S.subject=="both"?l:[...l.filter(s=>s.fits.includes(S.subject)),...l.filter(s=>!s.fits.includes(S.subject))]}
+const SOUNDS=()=>DATA().sounds||[],find=k=>[...DATA().list,...(live||[]),...SOUNDS()].find(s=>key(s)==k);
+function ranked(all=DATA().list){const l=all.filter(s=>!s.until||s.until>=today());return S.subject=="both"?l:[...l.filter(s=>s.fits.includes(S.subject)),...l.filter(s=>!s.fits.includes(S.subject))]}
 // Measures tempo and the first beat from a 30-second preview.
 async function measure(s){if(s.phase!=null||!s.preview)return;
   const b=await(await fetch(s.preview)).arrayBuffer(),A=window.OfflineAudioContext||window.webkitOfflineAudioContext,a=await new A(1,22050,22050).decodeAudioData(b),d=a.getChannelData(0),h=Math.round(a.sampleRate/100),n=Math.floor(d.length/h),e=new Float32Array(n),v=new Float32Array(n);
@@ -308,7 +316,7 @@ async function measure(s){if(s.phase!=null||!s.preview)return;
   if(!s.bpm){let best=-1;for(let B=65;B<=170;B+=.5){let q=0;for(let k=1;k<=4;k++){const l=6000/B*k,f=Math.floor(l),w=l-f;for(let i=0;i+f+1<n;i++)q+=v[i]*(v[i+f]*(1-w)+v[i+f+1]*w)/k}q*=Math.exp(-.5*Math.pow(Math.log2(B/110)/.8,2));if(q>best){best=q;s.bpm=B}}}
   let top=-1e9;const L=6000/s.bpm;for(let p=0;p<L;p++){let q=0;for(let i=p;i<n;i+=L)q+=v[Math.round(i)]||0;if(q>top){top=q;s.phase=p/100}}}
 // Songs that carry no preview link yet are looked up from their Apple id.
-async function previews(all){const l=DATA().list.filter(s=>s.apple&&(all||!s.preview));if(!l.length)return;
+async function previews(all){const l=[...DATA().list,...SOUNDS()].filter(s=>s.apple&&(all||!s.preview));if(!l.length)return;
   try{const j=await(await fetch("https://itunes.apple.com/lookup?id="+l.map(s=>s.apple).join(","))).json();
     for(const r of j.results){const s=l.find(s=>s.apple==r.trackId);if(s&&/^https:/.test(r.previewUrl||"")){s.preview=r.previewUrl;s.store=r.trackViewUrl}}drawSongs()}catch(e){}}
 // If a saved preview link has expired, fetch new ones and try again once.
@@ -317,7 +325,13 @@ async function loadLive(){const b=$("live");b.disabled=true;b.textContent="Loadi
   try{const j=await(await fetch("https://itunes.apple.com/us/rss/topsongs/limit=10/json")).json();
     live=j.feed.entry.map(e=>({title:e["im:name"].label,artist:e["im:artist"].label,mood:"Apple top song, US",seen:"today",chart:true,fits:[],bpm:null,preview:[].concat(e.link).map(k=>k.attributes).find(k=>k.type?.startsWith("audio"))?.href,store:[].concat(e.link)[0].attributes.href}));
     full=true;b.hidden=true}catch(e){b.textContent="Not available here"}drawSongs()}
-function choose(k){const same=S.song==k;S.song=k;tiles();const s=find(k);
+// A trending sound suggests a look and opening words, unless she has already picked her own. Going back to a song undoes that.
+let before=null;
+function suggest(s){const mine=!Object.values(LINES).flat().includes(S.line)&&!SOUNDS().some(q=>q.line==S.line);
+  if(before&&S.look==before.look2&&S.line==before.line2){S.look=before.look;S.line=before.line;S.auto=before.auto}before=null;
+  if(SOUNDS().includes(s)){const b={look:S.look,line:S.line,auto:S.auto};if(S.auto!==false&&LOOKS[s.look])S.look=s.look;if(!mine&&s.line)S.line=s.line;before={...b,look2:S.look,line2:S.line}}
+  $("line").value=S.line}
+function choose(k){const same=S.song==k;S.song=k;const s=find(k);if(!same){suggest(s);draw()}
   if(s?.preview){if(heard!=k){audio.src=s.preview;heard=k}audioOff=s.phase||0;
     if(same&&playing)stop();else start();
     measure(s).then(()=>{if(S.song==k){audioOff=s.phase||0;info();if(playing&&heard==k)audio.currentTime=audioOff}}).catch(()=>{})}
@@ -361,11 +375,15 @@ function draw(){tiles();
   $("looks").replaceChildren(...Object.entries(LOOKS).map(([k,l])=>{const b=document.createElement("button"),s=document.createElement("small");b.dataset.v=k;b.append(l.n,s);s.textContent=l.d;b.setAttribute("aria-pressed",k==S.look);b.onclick=()=>{S.look=k;S.auto=false;keep();draw();start()};return b}));
   $("lines").replaceChildren(...LINES[S.subject].map(t=>{const b=document.createElement("button");b.textContent=t;b.setAttribute("aria-pressed",t==S.line);b.onclick=()=>{S.line=$("line").value=t;draw();start()};return b}));
   drawSongs();stats();info()}
+let allSounds=false;
 function drawSongs(){const l=ranked();if(!S.song||!find(S.song))S.song=l[0]?key(l[0]):null;
-  let show=full?[...(live||[]),...l]:l.slice(0,4);const s=song();if(s&&!show.includes(s))show=[...show,s];
-  $("songs").replaceChildren(...show.map(s=>{const b=document.createElement("button"),i=document.createElement("i"),d=document.createElement("span"),t=document.createElement("strong"),m=document.createElement("small"),on=key(s)==S.song;b.className="song";b.setAttribute("aria-pressed",on);
+  let show=full?[...(live||[]),...l]:l.slice(0,4);const s=song();if(s&&!show.includes(s)&&!SOUNDS().includes(s))show=[...show,s];
+  const row=s=>{const b=document.createElement("button"),i=document.createElement("i"),d=document.createElement("span"),t=document.createElement("strong"),m=document.createElement("small"),on=key(s)==S.song;b.className="song";b.setAttribute("aria-pressed",on);
     i.innerHTML=s.preview?(on&&playing?'<svg width="20" height="22"><path d="M2 1h6v20H2zM12 1h6v20h-6z" fill="#10291b"/></svg>':'<svg width="20" height="22"><path d="M2 1l17 10L2 21z" fill="#10291b"/></svg>'):'<svg width="22" height="24"><path d="M8 3l12-2v16a4 4 0 1 1-3-4V6l-6 1v13a4 4 0 1 1-3-4z" fill="#10291b"/></svg>';
-    t.textContent=`${s.title}, ${s.artist}`;m.textContent=s.chart?s.mood:`${s.mood}. ${s.reels} reels, ${s.rising?"rising":"popular"} in ${s.seen}`;d.append(t,m);b.append(i,d);b.onclick=()=>choose(key(s));return b}));
+    t.textContent=`${s.title}, ${s.artist}`;m.textContent=s.idea?`${s.idea} Seen in ${s.seen}.`:s.chart?s.mood:`${s.mood}. ${s.reels} reels, ${s.rising?"rising":"popular"} in ${s.seen}`;d.append(t,m);b.append(i,d);b.onclick=()=>choose(key(s));return b};
+  $("songs").replaceChildren(...show.map(row));
+  const all=ranked(SOUNDS()),few=allSounds?all:all.slice(0,3);if(s&&all.includes(s)&&!few.includes(s))few.push(s);$("soundBox").hidden=!all.length;$("moreSounds").hidden=few.length==all.length;
+  $("sounds").replaceChildren(...few.map(s=>{const d=document.createElement("div"),b=row(s);d.className="sound"+(key(s)==S.song?" on":"");d.append(b);if(!s.preview){const a=document.createElement("a");a.href=`https://www.instagram.com/reels/audio/${encodeURIComponent(s.ig)}/`;a.target="_blank";a.rel="noopener";a.textContent="Listen in Instagram";a.setAttribute("aria-label",`Listen to ${s.title} in Instagram`);d.append(a)}return d}));
   const age=(Date.parse(today())-Date.parse(DATA().updated))/864e5;$("more").hidden=full||l.length<5;
   $("songNote").textContent=age>21?`This list was last refreshed ${Math.round(age/7)} weeks ago. "Most popular today" is always current.`:"Songs trending on Reels, best match first. The song sets how fast the pictures change.";
   const c=$("credit");c.hidden=!s?.store;if(s?.store){const a=document.createElement("a");a.href=/^https:/.test(s.store)?s.store:"#";a.target="_blank";a.rel="noopener";a.textContent=`${s.title} on Apple Music`;a.style.color="inherit";c.replaceChildren("Preview from Apple: ",a)}}
@@ -398,7 +416,7 @@ st.onpointerup=st.onpointercancel=drop;st.addEventListener("touchmove",e=>{if(g?
 $("subject").onclick=e=>{const v=e.target.dataset.v;if(!v)return;const was=LINES[S.subject].includes(S.line);S.subject=v;autoLook();S.song=null;stop();if(was&&!LINES[v].includes(S.line))S.line=$("line").value=LINES[v][0];keep();draw()};
 $("pace").onclick=e=>{if(!e.target.dataset.v)return;S.pace=+e.target.dataset.v;keep();draw();start()};
 $("line").oninput=e=>{S.line=e.target.value;for(const b of $("lines").children)b.setAttribute("aria-pressed",b.textContent==S.line);if(!playing)paint(.6)};
-$("more").onclick=()=>{full=true;drawSongs()};$("live").onclick=loadLive;
+$("moreSounds").onclick=()=>{allSounds=true;drawSongs()};$("more").onclick=()=>{full=true;drawSongs()};$("live").onclick=loadLive;
 
 /* ---------- making the video ---------- */
 let result=null,vurl="";
@@ -425,8 +443,8 @@ $("make").onclick=async()=>{if(sample){$("files").click();return}stop();drawSong
   try{lock=await navigator.wakeLock?.request("screen")}catch(e){}
   try{await document.fonts.load("700 90px Gabarito");const b=await encode(me,v=>$("bar").value=v);if(!b||me!=job)return;result=new File([b],`reel-${today()}.mp4`,{type:"video/mp4"});
     if(vurl)URL.revokeObjectURL(vurl);$("vid").src=vurl=URL.createObjectURL(result);$("vid").hidden=$("done").hidden=false;$("vid").play().catch(()=>{});$("dt").textContent="Your reel is ready";
-    const a=$("ig");a.hidden=!s;if(s){a.href=s.ig?`https://www.instagram.com/reels/audio/${encodeURIComponent(s.ig)}/`:"https://www.instagram.com/";a.textContent=s.ig?"Open the song in Instagram":"Open Instagram"}
-    $("igStep").textContent=!s?"Open Instagram, start a new reel and choose the video.":s.ig?`Open the song below, tap "Use audio" and choose the video you saved.`:`Open Instagram, start a new reel with the video, tap the music note and search for "${s.title}".`}
+    const a=$("ig");a.hidden=!s;if(s){a.href=s.ig?`https://www.instagram.com/reels/audio/${encodeURIComponent(s.ig)}/`:"https://www.instagram.com/";a.textContent=s.ig?`Open the ${s.idea?"sound":"song"} in Instagram`:"Open Instagram"}
+    $("igStep").textContent=!s?"Open Instagram, start a new reel and choose the video.":s.ig?`Open the ${s.idea?"sound":"song"} below, tap "Use audio" and choose the video you saved.`:`Open Instagram, start a new reel with the video, tap the music note and search for "${s.title}".`}
   catch(e){console.error(e);if(me!=job)return;$("err").hidden=false;$("dt").textContent="That did not work";$("err").textContent=e.message=="old"?"This browser cannot make videos. On an iPhone, update to iOS 16.4 or later and open the app in Safari.":"The video could not be made. Try again with fewer or shorter clips."}
   finally{lock?.release?.();if(me==job){$("busy").hidden=true;$("close").textContent="Back to editing"}}};
 $("dlg").onclose=()=>{job++;$("vid").pause()};$("close").onclick=()=>$("dlg").close();
