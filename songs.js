@@ -27,13 +27,13 @@ window.SONGS = {
      preview:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ee/5a/68/ee5a6884-b00d-1a46-1b52-b3b2fa896c13/mzaf_16727447025641597390.plus.aac.p.m4a", store:"https://music.apple.com/us/album/young-hearts-run-free/40457851?i=40457861"}
   ],
   // Trending sounds and formats. These may have no preview: the app then links to the sound in Instagram.
-  // idea: how to use it with photos. look (beat, drift, reveal, colour, stack, strips, wall, gallery) and line: what the app suggests with it.
+  // idea: how to use it with photos. look (beat, drift, reveal, colour, stack, strips, wall, gallery): the look the app suggests with it.
   sounds: [
-    {title:"Not right now, honey", artist:"Original audio", fits:["dogs","places"], idea:"Starts close up, then reveals the whole picture. Good for a goofy dog.", seen:"December 2026", look:"reveal", line:"I'm not sure this is my best side", ig:"41358634973727574"},
-    {title:"Year in review", artist:"Superfriend by SOFY", fits:["dogs","places"], idea:"Your year as a scrapbook. Try one picture for each month.", seen:"December 2026", until:"2027-01-31", look:"stack", line:"My 2026 in pictures", bpm:null, ig:"935144056061159", apple:6767378713,
+    {title:"Not right now, honey", artist:"Original audio", fits:["dogs","places"], idea:"Starts close up, then reveals the whole picture. Good for a goofy dog.", seen:"December 2026", look:"reveal", ig:"41358634973727574"},
+    {title:"Year in review", artist:"Superfriend by SOFY", fits:["dogs","places"], idea:"Your year as a scrapbook. Try one picture for each month.", seen:"December 2026", until:"2027-01-31", look:"stack", bpm:null, ig:"935144056061159", apple:6767378713,
      preview:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6a/5a/29/6a5a29e8-8a67-70a2-a9ef-9ec9731a783d/mzaf_1584178754896716963.plus.aac.p.m4a", store:"https://music.apple.com/us/album/superfriend/6767378499?i=6767378713"},
     {title:"December Magic", artist:"Peaceful Reveries", fits:["places","dogs"], idea:"Soft instrumental for snowy walks and winter views.", seen:"December 2026", until:"2027-01-06", look:"drift", ig:"1459635375595985"},
-    {title:"The 5 stages of...", artist:"Original audio", fits:["dogs"], idea:"Five pictures, from calm to chaos. Bath day is perfect.", seen:"November 2026", look:"beat", line:"The 5 stages of bath day", ig:"28492404660419811"},
+    {title:"The 5 stages of...", artist:"Original audio", fits:["dogs"], idea:"Five pictures, from calm to chaos. Bath day is perfect.", seen:"November 2026", look:"beat", ig:"28492404660419811"},
     {title:"Hot Cocoa Swing", artist:"Peaceful Reveries", fits:["dogs"], idea:"Cosy, playful instrumental for dogs at home.", seen:"December 2026", until:"2027-01-06", look:"beat", ig:"1144022311822051"},
     {title:"golden hour (piano)", artist:"Chilled Pig", fits:["places","dogs"], idea:"Calm piano for sunsets and golden light.", seen:"May 2026", look:"drift", ig:"1321265735291678"}
   ]

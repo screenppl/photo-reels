@@ -98,7 +98,7 @@ h3{font:600 20px/1.2 Gabarito,Figtree,sans-serif;margin:14px 0 0}
   <div class="list" id="songs"></div>
   <div class="row"><button id="more">More songs</button><button id="live">Most popular today</button></div>
   <div id="soundBox" class="list" hidden><h3>Trending sounds</h3>
-    <p class="soft">Choosing one also suggests a look and opening words. Most can only be heard in Instagram.</p>
+    <p class="soft">Choosing one also suggests a look. Most can only be heard in Instagram.</p>
     <div class="list" id="sounds"></div>
     <button id="moreSounds">More sounds</button></div>
 </section>
@@ -128,8 +128,6 @@ input[type=text]{width:100%;min-height:52px;border:2px solid var(--line);border-
   <p class="soft">Optional. Write anything you like, and it appears at the start of the reel.</p>
   <div class="write"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 19l1-4.5L15 3.5a1.8 1.8 0 0 1 2.5 0l1 1a1.8 1.8 0 0 1 0 2.5L7.500 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
     <input type="text" id="line" maxlength="60" placeholder="Write your own words here" autocomplete="off" enterkeyhint="done"><button id="clear" hidden>Clear</button></div>
-  <p class="soft">Or tap an idea:</p>
-  <div class="row" id="lines"></div>
 </section>
 <p class="soft" id="credit" hidden style="font-size:13px"></p>
 </main></div>
@@ -170,7 +168,6 @@ const LOOKS={
  strips:{n:"Stacked strips",d:"Three wide strips slide in to fill the screen.",sec:.75,fade:0},
  wall:{n:"Picture wall",d:"Glides from one to the next, then shows them all.",sec:1.9,fade:0},
  gallery:{n:"Gallery frame",d:"Whole picture on white, nothing cropped.",sec:2.1,fade:.2}};
-const LINES=["Wait for the last one","Which one is your favourite?","Best walk of the year","Someone was a very good dog","I had to stop the car","Happy place"];
 let photos=[],sel=-1,sample=true,hist=[],playing=false,t0=0,tNow=0,full=false,live=null,job=0;
 const S={look:"",pace:1,line:"",song:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem("photo-reels")||"{}"))}catch(e){}
@@ -328,12 +325,10 @@ async function loadLive(){const b=$("live");b.disabled=true;b.textContent="Loadi
   try{const j=await(await fetch("https://itunes.apple.com/us/rss/topsongs/limit=10/json")).json();
     live=j.feed.entry.map(e=>({title:e["im:name"].label,artist:e["im:artist"].label,mood:"Apple top song, US",seen:"today",chart:true,fits:[],bpm:null,preview:[].concat(e.link).map(k=>k.attributes).find(k=>k.type?.startsWith("audio"))?.href,store:[].concat(e.link)[0].attributes.href}));
     full=true;b.hidden=true}catch(e){b.textContent="Not available here"}drawSongs()}
-// A trending sound suggests a look and opening words, unless she has already picked her own. Going back to a song undoes that.
+// A trending sound suggests a look, unless she has already picked her own. Going back to a song undoes that.
 let before=null;
-function suggest(s){const mine=S.line.trim()&&!LINES.includes(S.line)&&!SOUNDS().some(q=>q.line==S.line);
-  if(before&&S.look==before.look2&&S.line==before.line2){S.look=before.look;S.line=before.line;S.auto=before.auto}before=null;
-  if(SOUNDS().includes(s)){const b={look:S.look,line:S.line,auto:S.auto};if(S.auto!==false&&LOOKS[s.look])S.look=s.look;if(!mine&&s.line)S.line=s.line;before={...b,look2:S.look,line2:S.line}}
-  $("line").value=S.line}
+function suggest(s){if(before&&S.look==before.now)S.look=before.look;before=null;
+  if(SOUNDS().includes(s)&&S.auto!==false&&LOOKS[s.look]){before={look:S.look,now:s.look};S.look=s.look}}
 function choose(k){const same=S.song==k;S.song=k;const s=find(k);if(!same){suggest(s);draw()}
   if(s?.preview){if(heard!=k){audio.src=s.preview;heard=k}audioOff=s.phase||0;
     if(same&&playing)stop();else start();
@@ -382,7 +377,7 @@ function draw(){tiles();
     $("left").disabled=$("first").disabled=sel==0;$("right").disabled=sel==photos.length-1;$("del").disabled=photos.length<2;$("again").disabled=photos.length>19}
   for(const b of $("pace").children)b.setAttribute("aria-pressed",b.dataset.v==S.pace);
   $("looks").replaceChildren(...Object.entries(LOOKS).map(([k,l])=>{const b=document.createElement("button"),s=document.createElement("small");b.dataset.v=k;b.append(l.n,s);s.textContent=l.d;b.setAttribute("aria-pressed",k==S.look);b.onclick=()=>{S.look=k;S.auto=false;keep();draw();start();grow()};return b}));
-  $("lines").replaceChildren(...LINES.map(t=>{const b=document.createElement("button");b.textContent=t;b.setAttribute("aria-pressed",t==S.line);b.onclick=()=>{S.line=$("line").value=t==S.line?"":t;draw();start();grow()};return b}));$("clear").hidden=!S.line;
+  $("clear").hidden=!S.line;
   drawSongs();stats();info()}
 let allSounds=false;
 function drawSongs(){const l=ranked();if(!S.song||!find(S.song))S.song=l[0]?key(l[0]):null;
@@ -425,7 +420,7 @@ st.onpointerup=st.onpointercancel=drop;st.addEventListener("touchmove",e=>{if(g?
 $("pace").onclick=e=>{if(!e.target.dataset.v)return;S.pace=+e.target.dataset.v;keep();draw();start();grow()};
 $("clear").onclick=()=>{S.line=$("line").value="";draw();start();$("line").focus()};
 $("line").onkeydown=e=>{if(e.key=="Enter")e.target.blur()};$("line").onchange=()=>{draw();start();setTimeout(grow,350)};
-$("line").oninput=e=>{S.line=e.target.value;$("clear").hidden=!S.line;for(const b of $("lines").children)b.setAttribute("aria-pressed",b.textContent==S.line);if(!playing)paint(.6)};
+$("line").oninput=e=>{S.line=e.target.value;$("clear").hidden=!S.line;if(!playing)paint(.6)};
 $("moreSounds").onclick=()=>{allSounds=true;drawSongs()};$("more").onclick=()=>{full=true;drawSongs()};$("live").onclick=loadLive;
 
 /* ---------- making the video ---------- */
