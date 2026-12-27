@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the phone so it opens at once, then checks for updates in the background.
-const NAME = "photo-reels-1";
-const SHELL = ["./", "songs.js", "gabarito.woff2", "figtree.woff2", "icon-180.png", "manifest.webmanifest"];
+const NAME = "photo-reels-2";
+const SHELL = ["./", "songs.js", "gabarito.woff2", "league.woff2", "vt323.woff2", "icon-180.png", "manifest.webmanifest"];
 const CHANGES = /\/(index\.html|songs\.js)?$/; // files worth re-checking on every visit
 self.addEventListener("install", e => e.waitUntil(caches.open(NAME).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: "no-cache"})))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith("photo-reels-") && n != NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())));

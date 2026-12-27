@@ -1,73 +1,97 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Photo reels</title>
-<meta name="claude:search" content="A phone app that turns photos and video clips into a finished vertical reel. You add pictures and videos, drag them into order, pick a trending song that sets the pace, choose one of eight looks, and save an MP4 to post. Bright sky-blue page with a live 9:16 preview. Also called a slideshow maker, reel maker or photo-to-video tool.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="A phone app that turns photos and video clips into a finished vertical reel. You add pictures and videos, drag them into order, pick a trending song that sets the pace, choose one of eight looks, and save an MP4 to post. Styled as a retro web page in national park poster colours, with pixel mountains and a live 9:16 preview. Also called a slideshow maker, reel maker or photo-to-video tool.">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0c2730">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Photo reels">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest">
-<link rel="preload" href="gabarito.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="league.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Style: a retro web page in national park poster colours. League Gothic for titles and the big buttons, VT323 for the counter, Verdana for everything else. Gabarito is only for the words drawn into the reel. */
 @font-face{font-family:Gabarito;src:url(gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
-@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
-:root{color-scheme:light dark;--sky:light-dark(#6fb7f2,#123a5c);--bg:light-dark(#fff,#0d1c14);--ink:light-dark(#10291b,#eef6ee);--soft:light-dark(#4a6152,#a9c0af);--line:light-dark(#cfdcd2,#2d4636);--gold:#f5a731;--grass:light-dark(#1d5c36,#8fd3a5);--on:light-dark(#fff,#0d1c14);--tint:light-dark(#fff1d9,#3a2c10)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@font-face{font-family:League Gothic;src:url(league.woff2) format("woff2");font-display:swap}
+@font-face{font-family:VT323;src:url(vt323.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--night:#0c2730;--paper:#f3dfae;--card:#fdf3d3;--ink:#0c2730;--soft:#574222;--gold:#f9c667;--coral:#e8744c;--teal:#234b63;--plum:#5c3566;--title:"League Gothic","Arial Narrow",Impact,sans-serif}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-h1,h2{font-family:Gabarito,Figtree,sans-serif;line-height:1.1;margin:0}h1{font-size:32px}h2{font-size:24px}p{margin:0}
-button,input,a.btn{font:inherit;color:inherit}
-button,a.btn{min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:8px 16px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-button[aria-pressed=true]{border-color:var(--grass);background:var(--grass);color:var(--on)}
-button.main,a.main{background:var(--gold);border-color:var(--gold);color:#10291b;font-size:19px;font-weight:700;min-height:58px;width:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 Verdana,"DejaVu Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;background:var(--night) radial-gradient(#fff0bd 1.3px,transparent 1.7px) 0 0/61px 73px;background-image:radial-gradient(#fff0bd 1.3px,transparent 1.7px),radial-gradient(#f2934a 1.2px,transparent 1.6px),radial-gradient(#5f9aa8 1.3px,transparent 1.7px);background-size:61px 73px,83px 59px,127px 113px;background-position:0 0,20px 30px,50px 10px}
+h1,h2,h3{font-family:var(--title);font-weight:400;line-height:1.1;margin:0;letter-spacing:.5px}h2{font-size:31px;text-transform:uppercase}h3{font-size:27px;margin-top:10px}p{margin:0}
+button,input,a.btn{font:inherit;color:inherit;border-radius:0}
+button,a.btn,.bevel{border:4px solid;border-color:#fffdf2 #a07c3c #a07c3c #fffdf2;background:var(--card)}
+button,a.btn{min-height:50px;padding:6px 14px;font-weight:700;font-size:15px;line-height:1.3;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:active,button[aria-pressed=true]{border-color:#08181e #7fb0c0 #7fb0c0 #08181e}
+button[aria-pressed=true]{background:var(--teal);color:#fff8de}
+button.main,a.main{font:400 35px/1 var(--title);letter-spacing:1px;text-transform:uppercase;background:var(--coral);border-width:6px;border-color:#ffc09a #8f3413 #8f3413 #ffc09a;color:var(--ink);min-height:68px;width:100%}
+button.main:active{border-color:#8f3413 #ffc09a #ffc09a #8f3413}
 button:disabled{opacity:.45;cursor:default}
-:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+:focus-visible{outline:3px solid #0c2730;outline-offset:2px;box-shadow:0 0 0 7px var(--gold)}
 .soft{color:var(--soft);font-size:15px}[hidden]{display:none!important}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 10px;color:#fff8de;background:linear-gradient(90deg,var(--plum) 45%,#96406a 72%,#c9571f)}
+.stripes{height:12px;background:linear-gradient(180deg,#f9c667 0 3px,#f2934a 3px 6px,#e8744c 6px 9px,#96406a 9px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 
 <style>
 .app{display:grid;grid-template-columns:minmax(0,1fr)}
-.stage{background:var(--sky);padding:20px 16px 0;display:grid;justify-items:center;gap:14px;position:relative;overflow:hidden}
-.stage::after{content:"";position:absolute;inset:auto -10% 0;height:26%;background:var(--grass);border-radius:50% 50% 0 0/38% 60% 0 0}
-.stage>*{position:relative;z-index:1}
-.stage h1{color:light-dark(#0b2a45,#fff)}
-.screen{height:min(56vh,520px);aspect-ratio:9/16;position:relative;margin-bottom:22px}
-.screen canvas{width:100%;height:100%;display:block;border-radius:18px;background:#000;box-shadow:0 10px 0 rgb(0 0 0/.16)}
-#play{position:absolute;inset:0;width:100%;height:100%;background:none;border:0;border-radius:18px;padding:0}
-#play span{width:68px;height:68px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.stage{padding:14px 14px 0;display:grid;gap:12px;align-content:start;width:100%;max-width:560px;margin:0 auto}
+.name{display:flex;align-items:center;justify-content:center;gap:14px}
+h1{font-size:62px;line-height:1;text-transform:uppercase;letter-spacing:1px;color:var(--gold);text-shadow:3px 3px 0 #c9571f,6px 6px 0 var(--plum);white-space:nowrap;padding-right:6px}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) 108px;gap:10px}
+.win{background:var(--paper);padding:4px}
+.win .bar{font-size:13px;font-weight:700;margin-bottom:4px;padding:4px 8px;white-space:nowrap}
+.screen{position:relative;aspect-ratio:9/16;background:#000}
+.screen canvas{width:100%;height:100%;display:block}
+#play{position:absolute;inset:0;width:100%;height:100%;background:none;border:0;padding:12px;display:flex;align-items:flex-start;justify-content:flex-start}
+#play span{width:58px;height:58px;flex:none;display:grid;place-items:center;border:4px solid;border-color:#fff8de #a8691c #a8691c #fff8de;background:var(--gold)}
 #play.on span{opacity:0}
-.tag{position:absolute;left:8px;bottom:8px;background:#fff;color:#10291b;border-radius:99px;padding:2px 10px;font-size:14px;font-weight:600;pointer-events:none}
-main{padding:24px 16px 170px;display:grid;gap:34px;max-width:640px;width:100%;margin:auto}
-section{display:grid;gap:12px}
-@media(min-width:860px){.app{grid-template-columns:minmax(320px,5fr) 7fr;min-height:100vh}.stage{position:sticky;top:0;height:100vh;align-content:center}.screen{height:min(70vh,640px)}main{padding-top:48px}}
+.side{display:flex;flex-direction:column;gap:12px;position:relative}
+.side::before{content:"";position:absolute;left:50%;top:-6px;bottom:88px;width:12px;margin-left:-6px;background:linear-gradient(90deg,#a8561f 0 4px,#6d2a0d 4px)}
+.side::after{content:"";position:absolute;left:50%;bottom:78px;width:60px;height:14px;margin-left:-30px;background:linear-gradient(#3f7a5a 0 6px,#235040 6px);clip-path:polygon(20% 0,80% 0,80% 43%,100% 43%,100% 100%,0 100%,0 43%,20% 43%)}
+.side>*{position:relative}
+.sign{min-height:52px;padding:0 8px;border:0;font:400 27px/1 var(--title);letter-spacing:1px;text-transform:uppercase;color:#fff8de;background:linear-gradient(180deg,#e8744c 0 5px,#b34a18 5px calc(100% - 5px),#6d2a0d 0);clip-path:polygon(14% 0,100% 0,100% 100%,14% 100%,0 50%)}
+.sign:nth-child(even){clip-path:polygon(0 0,86% 0,100% 50%,86% 100%,0 100%)}
+.count{margin-top:auto;z-index:1;background:#06161c;border:4px solid;border-color:#04100f #4d7f8c #4d7f8c #04100f;padding:8px 0 6px;text-align:center;color:var(--gold);font:400 19px/1 VT323,monospace}
+.count b{display:block;font-weight:400;font-size:36px;letter-spacing:1px;margin-top:4px}
+main{padding:14px 14px 170px;display:grid;gap:16px;max-width:640px;width:100%;margin:auto;align-content:start}
+section{background:var(--paper);border:4px solid;border-color:#fff8de #8a6b34 #8a6b34 #fff8de;padding:4px;scroll-margin-top:10px}
+section>.in{display:grid;gap:12px;padding:14px 10px 12px}
+.foot{padding:6px;background:repeating-linear-gradient(45deg,#f9c667 0 14px,#0c2730 14px 28px)}.foot p{background:#f9c667;text-align:center;font-size:14px;font-weight:700;line-height:1.4;padding:5px}
+#credit{color:#fff0bd;background:var(--night);padding:4px 6px}
+@media(max-width:350px){h1{font-size:50px}.desk{grid-template-columns:minmax(0,1fr) 92px}.sign{font-size:23px}.count b{font-size:29px}}
+@media(min-width:860px){.app{grid-template-columns:minmax(340px,5fr) 7fr;min-height:100vh}.stage{position:sticky;top:0;align-self:start;height:100vh;align-content:center;max-width:min(560px,calc((100vh - 190px)*.5625 + 150px))}main{padding-top:32px}}
 </style>
 <div class="app">
 <header class="stage">
-  <h1>Photo reels</h1>
-  <div class="screen"><canvas id="cv" width="540" height="960" role="img" aria-label="Preview of the reel"></canvas>
-    <button id="play" aria-label="Play or pause the preview"><span><svg width="26" height="28" viewBox="0 0 26 28"><path d="M3 2l21 12L3 26z" fill="#10291b"/></svg></span></button>
-    <div class="tag" id="len"></div></div>
+  <div class="name"><svg aria-hidden="true" width="33" height="33" viewBox="0 0 11 11" shape-rendering="crispEdges"><path id="star" fill="#f9c667" d="M5 0h1v2h1v2h4v1h-1v1h-1v1h-1v1h1v3h-2v-1h-1v-1h-1v1h-1v1h-2v-3h1v-1h-1v-1h-1v-1h-1v-1h4v-2h1z"/></svg><h1>Photo reels</h1><svg aria-hidden="true" width="33" height="33" viewBox="0 0 11 11" shape-rendering="crispEdges"><use href="#star"/></svg></div>
+  <div class="stripes" aria-hidden="true"></div>
+  <div class="desk">
+    <div class="win bevel"><div class="bar"><span>my_reel</span><span id="len"></span></div>
+      <div class="screen"><canvas id="cv" width="540" height="960" role="img" aria-label="Preview of the reel"></canvas>
+      <button id="play" aria-label="Play or pause the preview"><span><svg width="28" height="28" viewBox="0 0 8 8" shape-rendering="crispEdges"><path fill="#0c2730" d="M1 0h1v1h2v1h2v1h1v2h-1v1h-2v1h-2v1h-1z"/></svg></span></button></div></div>
+    <nav class="side" aria-label="Jump to"><button class="sign" data-to="music">Music</button><button class="sign" data-to="lookBox">Looks</button><button class="sign" data-to="words">Words</button>
+      <div class="count" id="count">reels made<b id="made">000000</b></div></nav>
+  </div>
 </header>
 <main>
 
 <style>
-.strip{display:flex;gap:10px;overflow-x:auto;padding:10px 4px 12px;margin:-6px -4px 0;position:relative;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
-.strip button.drag{z-index:3;box-shadow:0 8px 18px rgb(0 0 0/.4);border-color:var(--gold);cursor:grabbing}
-.strip em{position:absolute;right:4px;bottom:4px;background:#10291b;color:#fff;border-radius:8px;font-style:normal;font-size:13px;line-height:20px;padding:0 6px}
-.strip canvas{pointer-events:none}
-.strip button{flex:none;width:84px;height:112px;padding:0;border-width:3px;overflow:hidden;position:relative;border-color:transparent;background:var(--line)}
-.strip button[aria-pressed=true]{border-color:var(--gold)}
-.strip canvas{width:100%;height:100%;object-fit:cover;display:block}
-.strip b{position:absolute;left:4px;top:4px;background:#fff;color:#10291b;border-radius:8px;font-size:13px;line-height:20px;min-width:20px;padding:0 5px}
-.edit{display:grid;gap:12px;background:var(--tint);border-radius:18px;padding:14px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 12px;margin:-6px 0 0;position:relative;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.strip button.drag{z-index:3;box-shadow:0 8px 14px rgb(0 0 0/.5);cursor:grabbing}
+.strip button{flex:none;width:86px;height:112px;padding:0;overflow:hidden;position:relative}
+.strip button[aria-pressed=true],.strip button.drag{border-color:var(--coral)}
+.strip canvas{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.strip b,.strip em{position:absolute;font:700 13px/20px Verdana,"DejaVu Sans",sans-serif;padding:0 5px}
+.strip b{left:0;top:0;background:var(--gold);color:var(--ink);min-width:20px}.strip em{right:0;bottom:0;background:#0c2730;color:#fff8de}
+#pick{font-size:31px}
+.edit{display:grid;gap:12px;background:var(--card);border:4px solid;border-color:#a07c3c #fffdf2 #fffdf2 #a07c3c;padding:12px}
 .edit .pic{position:relative;justify-self:center;cursor:crosshair;touch-action:manipulation;line-height:0}
-.edit .pic canvas{max-width:100%;max-height:300px;border-radius:10px}
-.dot{position:absolute;width:44px;height:44px;margin:-22px;border:4px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #10291b;pointer-events:none}
-input[type=range]{width:100%;height:44px;accent-color:var(--grass);display:block}
+.edit .pic canvas{max-width:100%;max-height:300px}
+.dot{position:absolute;width:44px;height:44px;margin:-22px;border:4px solid var(--gold);box-shadow:0 0 0 3px #0c2730,inset 0 0 0 3px #0c2730;pointer-events:none}
+input[type=range]{width:100%;height:44px;accent-color:#b34a18;display:block}
 .row{display:flex;flex-wrap:wrap;gap:8px}.row>button{flex:1 1 auto}
 </style>
 <section>
-  <h2>Pictures and videos</h2>
+  <div class="bar"><h2>Pictures and videos</h2></div><div class="in">
   <button class="main" id="pick">Choose pictures and videos</button>
   <input type="file" id="files" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" multiple hidden>
   <p class="soft" id="note" role="status"></p>
@@ -80,20 +104,17 @@ input[type=range]{width:100%;height:44px;accent-color:var(--grass);display:block
     <div class="row" id="hold" role="group" aria-label="Time on screen"><button data-v="0.5">Short</button><button data-v="1">Normal</button><button data-v="2">Long</button></div>
     <div class="row"><button id="left">Earlier</button><button id="right">Later</button><button id="first">Open with this</button><button id="again">Use again</button><button id="del">Remove</button></div>
   </div>
-</section>
+</div></section>
 
 <style>
-.song{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;text-align:left;justify-content:stretch;width:100%;padding:10px 12px}
-.song i{font-style:normal;width:52px;height:52px;border-radius:12px;background:var(--gold);display:grid;place-items:center}
-.song strong{display:block;line-height:1.25}.song small{display:block;font-size:14px;font-weight:400;opacity:.85;line-height:1.35}
+.song{display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;align-items:center;text-align:left;justify-content:stretch;width:100%;padding:8px 10px}
+.song i{font-style:normal;width:46px;height:46px;background:var(--gold);border:3px solid;border-color:#fff8de #a8691c #a8691c #fff8de;display:grid;place-items:center}
+.song strong{display:block;line-height:1.3}.song small{display:block;font-size:14px;font-weight:400;line-height:1.4;margin-top:2px}
 .list{display:grid;gap:8px}
-h3{font:600 20px/1.2 Gabarito,Figtree,sans-serif;margin:14px 0 0}
-.sound{border:2px solid var(--line);border-radius:14px;overflow:hidden}.sound .song{border:0;border-radius:0}
-.sound a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-weight:600;font-size:15px;color:inherit;text-decoration:none;border-top:2px solid var(--line)}
-.sound.on{border-color:var(--grass)}
+.sound a{display:flex;align-items:center;justify-content:center;min-height:46px;font-weight:700;font-size:14px;color:#0b3f8a;text-decoration:underline;background:#fff8de;border:4px solid;border-top:0;border-color:#fffdf2 #a07c3c #a07c3c #fffdf2}
 </style>
-<section>
-  <h2>Music</h2>
+<section id="music">
+  <div class="bar"><h2>Music</h2></div><div class="in">
   <p class="soft" id="songNote"></p>
   <div class="list" id="songs"></div>
   <div class="row"><button id="more">More songs</button><button id="live">Most popular today</button></div>
@@ -101,48 +122,48 @@ h3{font:600 20px/1.2 Gabarito,Figtree,sans-serif;margin:14px 0 0}
     <p class="soft">Choosing one also suggests a look. Most can only be heard in Instagram.</p>
     <div class="list" id="sounds"></div>
     <button id="moreSounds">More sounds</button></div>
-</section>
+</div></section>
 
 <style>
-.looks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.looks button{display:grid;justify-items:start;align-content:start;text-align:left;gap:4px;padding:14px;line-height:1.3}
-.looks small{font-weight:400;font-size:14px}
-.write{position:relative;display:grid}.write svg{position:absolute;left:14px;top:17px;color:var(--grass);pointer-events:none}
-#line{padding:14px 82px 14px 46px;border-color:var(--grass)}#line::placeholder{color:var(--soft);opacity:1}
-#clear{position:absolute;right:6px;top:6px;min-height:44px;border:0;font-size:15px;background:none}
-input[type=text]{width:100%;min-height:52px;border:2px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--bg)}
-.make{position:fixed;inset:auto 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:2px solid var(--line);z-index:5}
-.make{display:flex;gap:14px;align-items:center;justify-content:center}.make button{max-width:608px}
-.mini{width:62px;height:110px;flex:none;border-radius:10px;background:var(--line)}
-#mini{display:block;width:62px;height:110px;border-radius:10px;background:#000;cursor:pointer;transform-origin:0 100%;transition:transform .45s cubic-bezier(.3,.9,.3,1),border-radius .45s,box-shadow .45s;will-change:transform}
-#mini.big{box-shadow:0 3px 14px rgb(0 0 0/.55)}
+.looks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.looks button{display:grid;justify-items:start;align-content:start;text-align:left;gap:4px;padding:10px;line-height:1.3}
+.looks small{font-weight:400;font-size:14px;line-height:1.4}
+.write{position:relative;display:grid}.write svg{position:absolute;left:14px;top:19px;color:#b34a18;pointer-events:none}
+input[type=text]{width:100%;min-height:58px;border:4px solid;border-color:#a07c3c #fffdf2 #fffdf2 #a07c3c;padding:10px 8px 10px 46px;background:#fffaf0}.write:has(#clear:not([hidden])) #line{padding-right:84px}
+#line::placeholder{color:var(--soft);opacity:1}
+#clear{position:absolute;right:6px;top:6px;min-height:46px;border:0;font-size:14px;background:none;text-decoration:underline}
+.make{position:fixed;inset:auto 0 0;padding:22px 14px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,#f9c667 0 3px,#f2934a 3px 6px,#e8744c 6px 9px,#96406a 9px 12px,var(--night) 12px);z-index:5;display:flex;gap:12px;align-items:center;justify-content:center}.make button.main{max-width:612px}
+.mini{width:62px;height:110px;flex:none;background:#06161c}
+#mini{display:block;width:62px;height:110px;background:#000;cursor:pointer;transform-origin:0 100%;transition:transform .45s cubic-bezier(.3,.9,.3,1),box-shadow .45s;will-change:transform;box-shadow:0 0 0 2px var(--gold)}
+#mini.big{box-shadow:0 0 0 1.500px var(--paper),0 0 0 2.500px #8a6b34,0 3px 12px 2px rgb(0 0 0/.7)}
 @media(min-width:860px){.make{left:41.6667%}}
 </style>
-<section>
-  <h2>Look</h2>
+<section id="lookBox">
+  <div class="bar"><h2>Look</h2></div><div class="in">
   <div class="looks" id="looks"></div>
   <div class="row" id="pace" aria-label="Pace"><button data-v="2">Slower</button><button data-v="1">Normal</button><button data-v="0.5">Quicker</button></div>
-</section>
-<section>
-  <h2><label for="line">Opening words</label></h2>
+</div></section>
+<section id="words">
+  <div class="bar"><h2><label for="line">Opening words</label></h2></div><div class="in">
   <p class="soft">Optional. Write anything you like, and it appears at the start of the reel.</p>
   <div class="write"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 19l1-4.5L15 3.5a1.8 1.8 0 0 1 2.5 0l1 1a1.8 1.8 0 0 1 0 2.5L7.500 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
     <input type="text" id="line" maxlength="60" placeholder="Write your own words here" autocomplete="off" enterkeyhint="done"><button id="clear" hidden>Clear</button></div>
-</section>
-<p class="soft" id="credit" hidden style="font-size:13px"></p>
+</div></section>
+<div class="foot"><p>Best viewed with a golden retriever</p></div>
+<p id="credit" hidden style="font-size:13px"></p>
 </main></div>
 <div class="make" id="bar2" hidden><div class="mini" id="miniBox" hidden><canvas id="mini" width="360" height="640" role="button" tabindex="0" aria-label="Small preview. Tap to enlarge."></canvas></div><button class="main" id="make">Make my reel</button></div>
 
 <style>
-dialog{border:0;border-radius:22px;padding:20px;width:min(94vw,460px);max-height:94vh;overflow:auto;background:var(--bg);color:var(--ink)}
-dialog::backdrop{background:rgb(5 20 12/.75)}
-dialog>div{display:grid;gap:14px}
-dialog video{height:min(40vh,380px);aspect-ratio:9/16;justify-self:center;border-radius:14px;background:#000}
-progress{width:100%;height:16px;accent-color:var(--gold)}
-ol{margin:0;padding-left:1.3em;display:grid;gap:10px}
+dialog{border:4px solid;border-color:#fff8de #8a6b34 #8a6b34 #fff8de;padding:4px;width:min(94vw,460px);max-height:94vh;overflow:auto;background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:rgb(6 22 28/.82)}
+dialog>.in{display:grid;gap:14px;padding:14px 10px 10px}
+dialog video{height:min(38vh,360px);aspect-ratio:9/16;justify-self:center;background:#000;border:4px solid;border-color:#8a6b34 #fffdf2 #fffdf2 #8a6b34;box-sizing:content-box}
+progress{appearance:none;-webkit-appearance:none;width:100%;height:30px;border:4px solid;border-color:#a07c3c #fffdf2 #fffdf2 #a07c3c;background:#fffaf0;margin-bottom:8px}
+progress::-webkit-progress-bar{background:#fffaf0}progress::-webkit-progress-value{background:repeating-linear-gradient(90deg,#b34a18 0 12px,#fffaf0 12px 15px)}progress::-moz-progress-bar{background:#b34a18}
+ol{margin:0;padding-left:1.5em;display:grid;gap:10px}
 </style>
-<dialog id="dlg" aria-labelledby="dt"><div>
-  <h2 id="dt">Making your reel</h2>
+<dialog id="dlg" aria-labelledby="dt"><div class="bar"><h2 id="dt">Making your reel</h2></div><div class="in">
   <div id="busy"><progress id="bar" max="1" value="0"></progress><p class="soft">Keep this screen open until it finishes.</p></div>
   <video id="vid" controls playsinline loop muted hidden></video>
   <p id="err" role="alert" hidden></p>
@@ -218,15 +239,26 @@ async function addFiles(fs){
   draw();stats(bad)}
 function autoLook(){const wide=photos.filter(p=>p.w>p.h).length/photos.length;S.auto=true;
   S.look=wide>.6?"drift":"beat"}
-function samples(){sample=true;photos=[["#ffd9a0","#f08a4b","#1d5c36","sun"],["#8fd0ff","#d9f1ff","#2f8a4a","cloud"],["#0b1b3a","#274a7a","#0d2418","moon"],["#ffc7b0","#7d8fd8","#2b5a50","lake"],["#bfe7ff","#fff2c9","#5c9a3a","sun"]].map((a,i)=>{
-  const W=i%2?1100:825,H=i%2?825:1100,c=canvas(W*.6,H*.6),x=c.getContext("2d");x.scale(.6,.6);const g=x.createLinearGradient(0,0,0,H*.7);g.addColorStop(0,a[0]);g.addColorStop(1,a[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
-  const fx=W*(.35+.08*i),fy=H*.3;
-  if(a[3]=="moon"){x.fillStyle="#fff";for(let k=0;k<60;k++)x.fillRect((k*197)%W,(k*89)%(H*.5),3,3);x.fillStyle="#ffe9b0";x.beginPath();x.arc(fx,fy,70,0,7);x.fill();x.fillStyle=a[0];x.beginPath();x.arc(fx+30,fy-18,64,0,7);x.fill()}
-  else{x.fillStyle=a[3]=="cloud"?"#fff":"#fff3cf";x.beginPath();x.arc(fx,fy,70,0,7);if(a[3]=="cloud"){x.arc(fx+80,fy+15,50,0,7);x.arc(fx-75,fy+20,45,0,7)}x.fill()}
-  for(let l=0;l<4;l++){x.globalAlpha=.35+.2*l;x.fillStyle=a[2];x.beginPath();x.moveTo(0,H);for(let X=0;X<=W;X+=10)x.lineTo(X,H*(.5+.11*l)+Math.sin(X/W*(5-l)+i*2+l*1.7)*H*(.07-.012*l));x.lineTo(W,H);x.fill()}x.globalAlpha=1;
-  if(a[3]=="lake"){x.fillStyle="#9ac4e6";x.beginPath();x.ellipse(W*.5,H*.84,W*.38,H*.07,0,0,7);x.fill()}
-  for(let k=0;k<6;k++){const X=W*(.08+.17*k),y=H*(.8+.03*(k%3)),s=50+14*(k%3);x.fillStyle="#123d25";for(let q=0;q<3;q++){x.beginPath();x.moveTo(X,y-s*(1.9-.45*q));x.lineTo(X-s*(.3+.13*q),y-s*(1.1-.45*q));x.lineTo(X+s*(.3+.13*q),y-s*(1.1-.45*q));x.fill()}}
-  return{w:W,h:H,mid:c,focus:{x:fx/W,y:.32},hold:1}})}
+// Sample pictures: pixel-art park scenes, shown until she adds her own.
+const DOG=".......DDOOOO...|......DDDOOOOOO.|.....DDDOOOOOOOO|.....DDDOOOKOOOO|.....DDDOOOOOOLLLLK|.....DDDOOOOOLLLLLL|.....DDDOOOOOLLLLL|......DDOOOOOOPP|......DDOOOOOOPP|.......RRRRRRR|.......OOOOOLLL|......OOOOOOLLLL|.....OOOOOOOLLLL|.....OOOOOOOLLLL|....OOOOOOOOLLLL|....OOOOOOOOLLL|D...ODDDDOOOLLL|DD.ODDDDDDOOLLL|DDDODDDDDDDOLLL|.DDDDDDDDDDOLLL|..DDDDDDDDDOLLL|...DDDDDDDDOLLLL|...OOOOOOOOOWWWWW".split("|"),
+ FUR={O:"#ee9a35",D:"#c9571f",L:"#f9c667",W:"#fff0bd",K:"#0c2730",R:"#d8413a",P:"#e8606b"};
+function park(W,H,sky,sun,rock,shade,far,near,pine,ground,dog,shift){const c=canvas(W*8,H*8),x=c.getContext("2d"),px=(X,Y,w,h,f)=>{x.fillStyle=f;x.fillRect(X*8,Y*8,w*8,h*8)},q=k=>Math.round(H*k);
+  for(let y=0;y<H;y++){const b=Math.min(sky.length-1,Math.floor(y/H/.13)),n=sky[b+1];px(0,y,W,1,sky[b]);if(n&&Math.floor((y+2)/H/.13)>b)for(let X=y%2;X<W;X+=2)px(X,y,1,1,n)}
+  if(sun=="#fdf6d8")for(let k=0;k<40;k++)px((k*37+shift*5)%W,(k*23)%q(.4),1,1,"#fff0bd");
+  const sx=Math.round(W*.68),sy=q(.27),R=Math.round(W*.14);for(let y=-R;y<=R;y++){const w=Math.round(Math.sqrt(R*R-y*y));px(sx-w,sy+y,2*w+1,1,sun)}
+  for(const[m,t,l]of[[.95,.37,.8],[.1,.36,.8],[.42,.29,.85]]){const cx=Math.round(W*((m+shift*.13)%1.05)),top=q(t);for(let X=0;X<W;X++){const y0=Math.round(top+Math.abs(X-cx)*l);for(let y=y0;y<H*.75;y++){const s=X>cx+(y-top)*.22+((y%4)>>1),w=y-top<6-(X*3)%3&&y-y0<4;px(X,y,1,1,w?(s?"#e9c9a0":"#fff0bd"):s?shade:rock)}}}
+  const hill=(k,a,l,p,f)=>{for(let X=0;X<W;X++){const y=Math.round(H*k+a*Math.sin(X/l+p+shift));px(X,y,1,H-y,f)}};
+  hill(.5,3,9,0,far);hill(.58,2.5,8,2,near);
+  for(const[m,h]of[[.05,.17],[.15,.12],[.9,.19],[.8,.13],[.97,.11]])for(let k=0,n=q(h);k<n;k++){const w=Math.floor((k%5)*.6+k*.28);px(Math.round(W*m)-w,q(.72)-n+k,2*w+1,1,pine)}
+  for(let X=0;X<W;X++){const y=Math.round(H*.735-H*.06*Math.exp(-Math.pow((X-W/2)/(W*.27),2)));px(X,y,1,H-y,ground)}
+  const z=dog?Math.max(1,Math.round(W/40)):0,dx=Math.round(W/2-11*z),dy=Math.round(H*.675-22.5*z);if(z)DOG.forEach((row,i)=>[...row].forEach((ch,j)=>{if(ch!=".")px(dx+j*z,dy+i*z,z,z,FUR[ch])}));
+  return{w:W*8,h:H*8,mid:c,focus:z?{x:.55,y:(dy+5*z)/H}:{x:.5,y:.4},hold:1}}
+function samples(){sample=true;const dusk=["#f9c667","#f7b04b","#f2934a","#e8744c"];photos=[
+  park(60,104,dusk,"#fff0bd","#b5506a","#96406a","#5c3566","#234b63","#123846","#0c2730",1,0),
+  park(96,72,["#bfe3ea","#a9d8e6","#d9ecd6","#f6ecc4"],"#fff6d2","#6f8fae","#55749a","#5f9a8a","#3f7a5a","#235040","#17402f",0,1),
+  park(60,104,["#0c2038","#12304f","#1b4263","#285a76"],"#fdf6d8","#3d5a80","#2c4468","#24405e","#17324a","#0c2233","#08181e",1,2),
+  park(96,72,["#f7c9b0","#f3ab9f","#d98aa0","#a874a8"],"#fff0bd","#7a6aa8","#5f5290","#6a4f86","#3f4f7a","#22385a","#14283f",0,3),
+  park(60,104,["#8fd0e0","#a9dce4","#cfe9d8","#f3efc2"],"#fff6c4","#c98a5a","#a86c48","#8aa84f","#5c8a3e","#2f5c34","#1f4a2a",1,4)]}
 
 /* ---------- timing and drawing ---------- */
 const song=()=>S.song&&find(S.song);
@@ -351,9 +383,9 @@ function paint(t){if(!photos.length)return;const tl=timeline();feed(t,tl);render
 // Once the big preview scrolls off, a small copy stays beside the button so every change is visible.
 // It grows for a few seconds when the look changes, then shrinks back. A tap grows or shrinks it, and scrolling shrinks it.
 let growT=0,grownAt=0;
-function shrinkMini(){clearTimeout(growT);if(!mini.classList.contains("big"))return;mini.classList.remove("big");mini.style.transform=mini.style.borderRadius=""}
-function grow(){if(!away)return;const w=Math.min(innerWidth*.54,250,(innerHeight-190)*.5625),k=w/62,c=timeline().c[0];if(k<1.2)return;
-  mini.classList.add("big");mini.style.transform=`translateY(-134px) scale(${k})`;mini.style.borderRadius=16/k+"px";grownAt=scrollY;clearTimeout(growT);growT=setTimeout(shrinkMini,clamp(c.d*1000+1500,3000,5000))}
+function shrinkMini(){clearTimeout(growT);if(!mini.classList.contains("big"))return;mini.classList.remove("big");mini.style.transform=""}
+function grow(){if(!away)return;const w=Math.min(innerWidth*.54,250,(innerHeight-200)*.5625),k=w/62,c=timeline().c[0];if(k<1.2)return;
+  mini.classList.add("big");mini.style.transform=`translate(3px,-146px) scale(${k})`;grownAt=scrollY;clearTimeout(growT);growT=setTimeout(shrinkMini,clamp(c.d*1000+1500,3000,5000))}
 addEventListener("scroll",()=>{if(Math.abs(scrollY-grownAt)>40)shrinkMini()},{passive:true});
 function bar(){$("miniBox").hidden=!away;if(!away)shrinkMini();$("bar2").hidden=sample&&!away;$("make").textContent=sample?"Choose pictures and videos":"Make my reel";if(away)mx.drawImage($("cv"),0,0,360,640)}
 const seen=new IntersectionObserver(e=>{away=!e[0].isIntersecting;bar()},{threshold:.35});seen.observe($("cv"));mini.onclick=()=>{if(mini.classList.contains("big"))shrinkMini();else{if(!playing)start();grow()}};mini.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();mini.click()}};
@@ -361,7 +393,7 @@ function tick(){cancelAnimationFrame(raf);if(!playing)return;const T=timeline().
   tNow=a?Math.max(0,audio.currentTime-audioOff):(performance.now()-t0)/1000;
   if(tNow>=T||audio.ended&&a){t0=performance.now();tNow=0;if(a)audio.currentTime=audioOff}
   paint(tNow);raf=requestAnimationFrame(tick)}
-function info(){const T=timeline().total;$("len").textContent=`${Math.round(T)} seconds`;if(!playing)paint(Math.min(.6,T/2))}
+function info(){const T=timeline().total;$("len").textContent=`${Math.round(T)} sec`;if(!playing)paint(Math.min(.6,T/2))}
 function stats(bad=[]){const T=timeline().total,n=photos.length;
   $("note").textContent=(bad.length?`Some were left out: ${bad.join("; ")}. `:"")+(sample?"These are sample drawings. Choose 5 to 10 of your own to replace them.":n<3?"Add a few more. Five to ten work best.":T>30?`This reel is ${Math.round(T)} seconds. Shorter ones are more often watched to the end.`:"Hold and drag to change the order. Tap one to adjust it."+(photos.some(p=>p.el)?" Videos play without their own sound, so the song comes through.":""));
   $("pick").textContent=sample?"Choose pictures and videos":"Add more";bar()}
@@ -383,7 +415,7 @@ let allSounds=false;
 function drawSongs(){const l=ranked();if(!S.song||!find(S.song))S.song=l[0]?key(l[0]):null;
   let show=full?[...(live||[]),...l]:l.slice(0,4);const s=song();if(s&&!show.includes(s)&&!SOUNDS().includes(s))show=[...show,s];
   const row=s=>{const b=document.createElement("button"),i=document.createElement("i"),d=document.createElement("span"),t=document.createElement("strong"),m=document.createElement("small"),on=key(s)==S.song;b.className="song";b.setAttribute("aria-pressed",on);
-    i.innerHTML=s.preview?(on&&playing?'<svg width="20" height="22"><path d="M2 1h6v20H2zM12 1h6v20h-6z" fill="#10291b"/></svg>':'<svg width="20" height="22"><path d="M2 1l17 10L2 21z" fill="#10291b"/></svg>'):'<svg width="22" height="24"><path d="M8 3l12-2v16a4 4 0 1 1-3-4V6l-6 1v13a4 4 0 1 1-3-4z" fill="#10291b"/></svg>';
+    i.innerHTML=s.preview?(on&&playing?'<svg width="20" height="22"><path d="M2 1h6v20H2zM12 1h6v20h-6z" fill="#0c2730"/></svg>':'<svg width="20" height="22"><path d="M2 1l17 10L2 21z" fill="#0c2730"/></svg>'):'<svg width="22" height="24"><path d="M8 3l12-2v16a4 4 0 1 1-3-4V6l-6 1v13a4 4 0 1 1-3-4z" fill="#0c2730"/></svg>';
     t.textContent=`${s.title}, ${s.artist}`;m.textContent=s.idea?`${s.idea} Seen in ${s.seen}.`:s.chart?s.mood:`${s.mood}. ${s.reels} reels, ${s.rising?"rising":"popular"} in ${s.seen}`;d.append(t,m);b.append(i,d);b.onclick=()=>choose(key(s));return b};
   $("songs").replaceChildren(...show.map(row));
   const all=ranked(SOUNDS()),few=allSounds?all:all.slice(0,3);if(s&&all.includes(s)&&!few.includes(s))few.push(s);$("soundBox").hidden=!all.length;$("moreSounds").hidden=few.length==all.length;
@@ -392,6 +424,10 @@ function drawSongs(){const l=ranked();if(!S.song||!find(S.song))S.song=l[0]?key(
   $("songNote").textContent=age>21?`This list was last refreshed ${Math.round(age/7)} weeks ago. "Most popular today" is always current.`:"Songs trending on Reels. The song sets how fast the pictures change.";
   const c=$("credit");c.hidden=!s?.store;if(s?.store){const a=document.createElement("a");a.href=/^https:/.test(s.store)?s.store:"#";a.target="_blank";a.rel="noopener";a.textContent=`${s.title} on Apple Music`;a.style.color="inherit";c.replaceChildren("Preview from Apple: ",a)}}
 
+for(const b of document.querySelectorAll(".sign"))b.onclick=()=>$(b.dataset.to).scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+// Counts the reels made on this phone.
+let made=0;try{made=+localStorage.getItem("photo-reels-made")||0}catch(e){}
+const tally=()=>$("made").textContent=String(made).padStart(6,"0");tally();
 $("pick").onclick=()=>$("files").click();
 $("files").onchange=async e=>{const f=[...e.target.files];e.target.value="";stop();$("make").disabled=true;try{await addFiles(f)}finally{$("make").disabled=false}start()};
 $("play").onclick=()=>{playing?stop():start();drawSongs()};
@@ -447,7 +483,7 @@ async function encode(me,on){const W=1080,H=1920,tl=timeline(),N=Math.round(tl.t
 $("make").onclick=async()=>{shrinkMini();if(sample){$("files").click();return}stop();drawSongs();const me=++job,s=song();$("dt").textContent="Making your reel";for(const i of["vid","err","done"])$(i).hidden=true;$("busy").hidden=false;$("bar").value=0;$("close").textContent="Cancel";$("saveNote").textContent="";$("dlg").showModal();let lock;
   try{lock=await navigator.wakeLock?.request("screen")}catch(e){}
   try{await document.fonts.load("700 90px Gabarito");const b=await encode(me,v=>$("bar").value=v);if(!b||me!=job)return;result=new File([b],`reel-${today()}.mp4`,{type:"video/mp4"});
-    if(vurl)URL.revokeObjectURL(vurl);$("vid").src=vurl=URL.createObjectURL(result);$("vid").hidden=$("done").hidden=false;$("vid").play().catch(()=>{});$("dt").textContent="Your reel is ready";
+    if(vurl)URL.revokeObjectURL(vurl);$("vid").src=vurl=URL.createObjectURL(result);$("vid").hidden=$("done").hidden=false;$("vid").play().catch(()=>{});$("dt").textContent="Your reel is ready";made++;tally();try{localStorage.setItem("photo-reels-made",made)}catch(e){}
     const a=$("ig");a.hidden=!s;if(s){a.href=s.ig?`https://www.instagram.com/reels/audio/${encodeURIComponent(s.ig)}/`:"https://www.instagram.com/";a.textContent=s.ig?`Open the ${s.idea?"sound":"song"} in Instagram`:"Open Instagram"}
     $("igStep").textContent=!s?"Open Instagram, start a new reel and choose the video.":s.ig?`Open the ${s.idea?"sound":"song"} below, tap "Use audio" and choose the video you saved.`:`Open Instagram, start a new reel with the video, tap the music note and search for "${s.title}".`}
   catch(e){console.error(e);if(me!=job)return;$("err").hidden=false;$("dt").textContent="That did not work";$("err").textContent=e.message=="old"?"This browser cannot make videos. On an iPhone, update to iOS 16.4 or later and open the app in Safari.":"The video could not be made. Try again with fewer or shorter clips."}
