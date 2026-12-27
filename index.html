@@ -6,8 +6,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Photo reels">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest">
-<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="gabarito.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="figtree.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:Gabarito;src:url(gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 :root{color-scheme:light dark;--sky:light-dark(#6fb7f2,#123a5c);--bg:light-dark(#fff,#0d1c14);--ink:light-dark(#10291b,#eef6ee);--soft:light-dark(#4a6152,#a9c0af);--line:light-dark(#cfdcd2,#2d4636);--gold:#f5a731;--grass:light-dark(#1d5c36,#8fd3a5);--on:light-dark(#fff,#0d1c14);--tint:light-dark(#fff1d9,#3a2c10)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -144,6 +146,7 @@ ol{margin:0;padding-left:1.3em;display:grid;gap:10px}
   <button id="close">Cancel</button>
 </div></dialog>
 
+<script src="songs.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),FPS=30,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -197,18 +200,20 @@ async function open(file){const url=URL.createObjectURL(file),im=new Image();im.
 async function addFiles(fs){
   fs=[...fs];if(!fs.length)return;const bad=[];
   if(sample){photos=[];sample=false;sel=-1;hist=[]}else snap();
+  MB().catch(()=>{});
   for(const[i,f]of fs.entries()){if(photos.length>=20){bad.push("the limit is 20");break}
     $("note").textContent=`Loading ${i+1} of ${fs.length}`;const film=/^video/.test(f.type)||/\.(mov|mp4|m4v|webm)$/i.test(f.name);
     try{if(film){const el=await openVideo(f),p={file:f,el,w:el.videoWidth,h:el.videoHeight,dur:el.duration,start:0,hold:1};if(!p.w||!(p.dur>.2))throw 0;still(p);p.focus=findFocus(p.mid);photos.push(p)}
       else{const{im,url}=await open(f),w=im.naturalWidth,h=im.naturalHeight,mid=shrink(im,w,h,1200);URL.revokeObjectURL(url);photos.push({file:f,w,h,mid,focus:findFocus(mid),hold:1})}}
-    catch(e){bad.push(`"${f.name}" could not be opened`)}}
+    catch(e){bad.push(`"${f.name}" could not be opened`)}
+    if(photos.length&&S.look){tiles();await new Promise(r=>setTimeout(r))}}
   if(!photos.length)samples();
   if(!S.look||S.auto)autoLook();
   draw();stats(bad)}
 function autoLook(){const wide=photos.filter(p=>p.w>p.h).length/photos.length;S.auto=true;
   S.look=S.subject=="dogs"?"beat":S.subject=="places"?"drift":wide>.6?"drift":"beat"}
 function samples(){sample=true;photos=[["#ffd9a0","#f08a4b","#1d5c36","sun"],["#8fd0ff","#d9f1ff","#2f8a4a","cloud"],["#0b1b3a","#274a7a","#0d2418","moon"],["#ffc7b0","#7d8fd8","#2b5a50","lake"],["#bfe7ff","#fff2c9","#5c9a3a","sun"]].map((a,i)=>{
-  const c=canvas(i%2?1100:825,i%2?825:1100),x=c.getContext("2d"),W=c.width,H=c.height,g=x.createLinearGradient(0,0,0,H*.7);g.addColorStop(0,a[0]);g.addColorStop(1,a[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
+  const W=i%2?1100:825,H=i%2?825:1100,c=canvas(W*.6,H*.6),x=c.getContext("2d");x.scale(.6,.6);const g=x.createLinearGradient(0,0,0,H*.7);g.addColorStop(0,a[0]);g.addColorStop(1,a[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
   const fx=W*(.35+.08*i),fy=H*.3;
   if(a[3]=="moon"){x.fillStyle="#fff";for(let k=0;k<60;k++)x.fillRect((k*197)%W,(k*89)%(H*.5),3,3);x.fillStyle="#ffe9b0";x.beginPath();x.arc(fx,fy,70,0,7);x.fill();x.fillStyle=a[0];x.beginPath();x.arc(fx+30,fy-18,64,0,7);x.fill()}
   else{x.fillStyle=a[3]=="cloud"?"#fff":"#fff3cf";x.beginPath();x.arc(fx,fy,70,0,7);if(a[3]=="cloud"){x.arc(fx+80,fy+15,50,0,7);x.arc(fx-75,fy+20,45,0,7)}x.fill()}
@@ -302,9 +307,12 @@ async function measure(s){if(s.phase!=null||!s.preview)return;
   let m=0;for(let i=1;i<n;i++){v[i]=Math.max(0,e[i]-e[i-1]);m+=v[i]/n}for(let i=0;i<n;i++)v[i]-=m;
   if(!s.bpm){let best=-1;for(let B=65;B<=170;B+=.5){let q=0;for(let k=1;k<=4;k++){const l=6000/B*k,f=Math.floor(l),w=l-f;for(let i=0;i+f+1<n;i++)q+=v[i]*(v[i+f]*(1-w)+v[i+f+1]*w)/k}q*=Math.exp(-.5*Math.pow(Math.log2(B/110)/.8,2));if(q>best){best=q;s.bpm=B}}}
   let top=-1e9;const L=6000/s.bpm;for(let p=0;p<L;p++){let q=0;for(let i=p;i<n;i+=L)q+=v[Math.round(i)]||0;if(q>top){top=q;s.phase=p/100}}}
-async function previews(){const l=DATA().list.filter(s=>s.apple);
+// Songs that carry no preview link yet are looked up from their Apple id.
+async function previews(all){const l=DATA().list.filter(s=>s.apple&&(all||!s.preview));if(!l.length)return;
   try{const j=await(await fetch("https://itunes.apple.com/lookup?id="+l.map(s=>s.apple).join(","))).json();
     for(const r of j.results){const s=l.find(s=>s.apple==r.trackId);if(s&&/^https:/.test(r.previewUrl||"")){s.preview=r.previewUrl;s.store=r.trackViewUrl}}drawSongs()}catch(e){}}
+// If a saved preview link has expired, fetch new ones and try again once.
+let renewed=false;audio.onerror=()=>{if(!audio.src||renewed)return;renewed=true;previews(true).then(()=>{const s=song();if(playing&&s?.preview&&heard==S.song){audio.src=s.preview;audio.play().catch(()=>{})}})};
 async function loadLive(){const b=$("live");b.disabled=true;b.textContent="Loading";
   try{const j=await(await fetch("https://itunes.apple.com/us/rss/topsongs/limit=10/json")).json();
     live=j.feed.entry.map(e=>({title:e["im:name"].label,artist:e["im:artist"].label,mood:"Apple top song, US",seen:"today",chart:true,fits:[],bpm:null,preview:[].concat(e.link).map(k=>k.attributes).find(k=>k.type?.startsWith("audio"))?.href,store:[].concat(e.link)[0].attributes.href}));
@@ -428,9 +436,11 @@ $("save").onclick=async()=>{const n=$("saveNote");n.textContent="";
     const a=document.createElement("a");a.href=vurl;a.download=result.name;document.body.append(a);a.click();a.remove();n.textContent="Look in your Downloads."}
   catch(e){if(e.name!="AbortError")n.textContent=e.message||"It was not saved. Tap the button to try again."}};
 
-samples();if(!S.look)autoLook();$("line").value=S.line;
-const boot=()=>{draw();previews()};
-const sc=document.createElement("script");sc.src="songs.js?d="+today();sc.onload=sc.onerror=boot;document.body.append(sc);draw();
+samples();if(!S.look)autoLook();$("line").value=S.line;draw();
 document.fonts?.load("700 40px Gabarito").then(()=>info());
+addEventListener("load",()=>setTimeout(()=>{previews();
+  // A copy kept on the phone makes the app open at once; the song list is then checked for changes.
+  try{if(self!=top||!navigator.serviceWorker)return;const had=navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").catch(()=>{});
+    if(had){const old=window.SONGS,e=document.createElement("script");e.src="songs.js?fresh="+Date.now();e.onload=()=>{if(old&&window.SONGS.updated==old.updated)window.SONGS=old;else if(!playing){draw();previews()}};document.body.append(e)}}catch(e){}},600));
 }
 </script></body></html>
