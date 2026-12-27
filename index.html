@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Photo reels</title>
+<meta name="claude:search" content="A phone app that turns photos and video clips into a finished vertical reel. You add pictures and videos, drag them into order, pick a trending song that sets the pace, choose one of eight looks, and save an MP4 to post. Bright sky-blue page with a live 9:16 preview. Also called a slideshow maker, reel maker or photo-to-video tool.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Photo reels">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest">
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sky:light-dark(#6fb7f2,#123a5c);--bg:light-dark(#fff,#0d1c14);--ink:light-dark(#10291b,#eef6ee);--soft:light-dark(#4a6152,#a9c0af);--line:light-dark(#cfdcd2,#2d4636);--gold:#f5a731;--grass:light-dark(#1d5c36,#8fd3a5);--on:light-dark(#fff,#0d1c14);--tint:light-dark(#fff1d9,#3a2c10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2{font-family:Gabarito,Figtree,sans-serif;line-height:1.1;margin:0}h1{font-size:32px}h2{font-size:24px}p{margin:0}
+button,input,a.btn{font:inherit;color:inherit}
+button,a.btn{min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:8px 16px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button[aria-pressed=true]{border-color:var(--grass);background:var(--grass);color:var(--on)}
+button.main,a.main{background:var(--gold);border-color:var(--gold);color:#10291b;font-size:19px;font-weight:700;min-height:58px;width:100%}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.soft{color:var(--soft);font-size:15px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr)}
+.stage{background:var(--sky);padding:20px 16px 0;display:grid;justify-items:center;gap:14px;position:relative;overflow:hidden}
+.stage::after{content:"";position:absolute;inset:auto -10% 0;height:26%;background:var(--grass);border-radius:50% 50% 0 0/38% 60% 0 0}
+.stage>*{position:relative;z-index:1}
+.stage h1{color:light-dark(#0b2a45,#fff)}
+.screen{height:min(56vh,520px);aspect-ratio:9/16;position:relative;margin-bottom:22px}
+.screen canvas{width:100%;height:100%;display:block;border-radius:18px;background:#000;box-shadow:0 10px 0 rgb(0 0 0/.16)}
+#play{position:absolute;inset:0;width:100%;height:100%;background:none;border:0;border-radius:18px;padding:0}
+#play span{width:68px;height:68px;border-radius:50%;background:#fff;display:grid;place-items:center}
+#play.on span{opacity:0}
+.tag{position:absolute;left:8px;bottom:8px;background:#fff;color:#10291b;border-radius:99px;padding:2px 10px;font-size:14px;font-weight:600;pointer-events:none}
+main{padding:24px 16px 170px;display:grid;gap:34px;max-width:640px;width:100%;margin:auto}
+section{display:grid;gap:12px}
+@media(min-width:860px){.app{grid-template-columns:minmax(320px,5fr) 7fr;min-height:100vh}.stage{position:sticky;top:0;height:100vh;align-content:center}.screen{height:min(70vh,640px)}main{padding-top:48px}}
+</style>
+<div class="app">
+<header class="stage">
+  <h1>Photo reels</h1>
+  <div class="screen"><canvas id="cv" width="540" height="960" role="img" aria-label="Preview of the reel"></canvas>
+    <button id="play" aria-label="Play or pause the preview"><span><svg width="26" height="28" viewBox="0 0 26 28"><path d="M3 2l21 12L3 26z" fill="#10291b"/></svg></span></button>
+    <div class="tag" id="len"></div></div>
+</header>
+<main>
+
+<style>
+.strip{display:flex;gap:10px;overflow-x:auto;padding:10px 4px 12px;margin:-6px -4px 0;position:relative;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.strip button.drag{z-index:3;box-shadow:0 8px 18px rgb(0 0 0/.4);border-color:var(--gold);cursor:grabbing}
+.strip em{position:absolute;right:4px;bottom:4px;background:#10291b;color:#fff;border-radius:8px;font-style:normal;font-size:13px;line-height:20px;padding:0 6px}
+.strip canvas{pointer-events:none}
+.strip button{flex:none;width:84px;height:112px;padding:0;border-width:3px;overflow:hidden;position:relative;border-color:transparent;background:var(--line)}
+.strip button[aria-pressed=true]{border-color:var(--gold)}
+.strip canvas{width:100%;height:100%;object-fit:cover;display:block}
+.strip b{position:absolute;left:4px;top:4px;background:#fff;color:#10291b;border-radius:8px;font-size:13px;line-height:20px;min-width:20px;padding:0 5px}
+.edit{display:grid;gap:12px;background:var(--tint);border-radius:18px;padding:14px}
+.edit .pic{position:relative;justify-self:center;cursor:crosshair;touch-action:manipulation;line-height:0}
+.edit .pic canvas{max-width:100%;max-height:300px;border-radius:10px}
+.dot{position:absolute;width:44px;height:44px;margin:-22px;border:4px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #10291b;pointer-events:none}
+input[type=range]{width:100%;height:44px;accent-color:var(--grass);display:block}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row>button{flex:1 1 auto}
+</style>
+<section>
+  <h2>Pictures and videos</h2>
+  <button class="main" id="pick">Choose pictures and videos</button>
+  <input type="file" id="files" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" multiple hidden>
+  <p class="soft" id="note" role="status"></p>
+  <div class="strip" id="strip" role="group" aria-label="The order of your reel"></div>
+  <div class="row"><button id="mix" hidden>Mix videos and pictures</button><button id="shuffle">Shuffle</button><button id="undo" hidden>Undo</button></div>
+  <div class="edit" id="edit" hidden>
+    <p id="tapNote"></p>
+    <div class="pic" id="pic"></div>
+    <label id="startL" hidden>Start the clip at <b id="startT"></b><input type="range" id="start" min="0" step="0.1"></label>
+    <div class="row" id="hold" role="group" aria-label="Time on screen"><button data-v="0.5">Short</button><button data-v="1">Normal</button><button data-v="2">Long</button></div>
+    <div class="row"><button id="left">Earlier</button><button id="right">Later</button><button id="first">Open with this</button><button id="again">Use again</button><button id="del">Remove</button></div>
+  </div>
+</section>
+<section>
+  <h2>What do they show?</h2>
+  <div class="row" id="subject"><button data-v="dogs">Dogs</button><button data-v="places">Landscapes</button><button data-v="both">Both</button></div>
+</section>
+
+<style>
+.song{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;text-align:left;justify-content:stretch;width:100%;padding:10px 12px}
+.song i{font-style:normal;width:52px;height:52px;border-radius:12px;background:var(--gold);display:grid;place-items:center}
+.song strong{display:block;line-height:1.25}.song small{display:block;font-size:14px;font-weight:400;opacity:.85;line-height:1.35}
+.list{display:grid;gap:8px}
+</style>
+<section>
+  <h2>Music</h2>
+  <p class="soft" id="songNote"></p>
+  <div class="list" id="songs"></div>
+  <div class="row"><button id="more">More songs</button><button id="live">Most popular today</button></div>
+  <p class="soft" id="credit" hidden></p>
+</section>
+
+<style>
+.looks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.looks button{display:grid;justify-items:start;align-content:start;text-align:left;gap:4px;padding:14px;line-height:1.3}
+.looks small{font-weight:400;font-size:14px}
+input[type=text]{width:100%;min-height:52px;border:2px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--bg)}
+.make{position:fixed;inset:auto 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:2px solid var(--line);z-index:5}
+.make{display:flex;gap:14px;align-items:center;justify-content:center}.make button{max-width:608px}
+#mini{width:62px;height:110px;border-radius:10px;flex:none;background:#000;cursor:pointer}
+@media(min-width:860px){.make{left:41.6667%}}
+</style>
+<section>
+  <h2>Look</h2>
+  <div class="looks" id="looks"></div>
+  <div class="row" id="pace" aria-label="Pace"><button data-v="2">Slower</button><button data-v="1">Normal</button><button data-v="0.5">Quicker</button></div>
+</section>
+<section>
+  <h2>Opening words</h2>
+  <p class="soft">Shown at the start. Leave empty for none.</p>
+  <input type="text" id="line" maxlength="60" aria-label="Opening words" autocomplete="off">
+  <div class="row" id="lines"></div>
+</section>
+</main></div>
+<div class="make" id="bar2" hidden><canvas id="mini" width="124" height="220" role="img" aria-label="Small preview" hidden></canvas><button class="main" id="make">Make my reel</button></div>
+
+<style>
+dialog{border:0;border-radius:22px;padding:20px;width:min(94vw,460px);max-height:94vh;overflow:auto;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgb(5 20 12/.75)}
+dialog>div{display:grid;gap:14px}
+dialog video{height:min(40vh,380px);aspect-ratio:9/16;justify-self:center;border-radius:14px;background:#000}
+progress{width:100%;height:16px;accent-color:var(--gold)}
+ol{margin:0;padding-left:1.3em;display:grid;gap:10px}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><div>
+  <h2 id="dt">Making your reel</h2>
+  <div id="busy"><progress id="bar" max="1" value="0"></progress><p class="soft">Keep this screen open until it finishes.</p></div>
+  <video id="vid" controls playsinline loop muted hidden></video>
+  <p id="err" role="alert" hidden></p>
+  <div id="done" hidden style="display:grid;gap:14px">
+    <button class="main" id="save">Save the reel</button><p class="soft" id="saveNote" role="status"></p>
+    <ol><li>Tap <b>Save the reel</b>, then <b>Save Video</b>. It goes to your Photos.</li>
+    <li id="igStep"></li><li>Slide the song until the changes land on the beat, then post.</li></ol>
+    <a class="btn" id="ig" target="_blank" rel="noopener"></a>
+  </div>
+  <button id="close">Cancel</button>
+</div></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i),FPS=30,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const LOOKS={
+ beat:{n:"On the beat",d:"Quick cuts with a little bounce. Best for dogs.",sec:1.1,fade:0},
+ drift:{n:"Slow drift",d:"The camera glides across each picture. Best for views.",sec:2.6,fade:.6},
+ reveal:{n:"Close-up first",d:"Starts on a detail, then shows the whole picture.",sec:3.4,fade:.35},
+ colour:{n:"Colour sweep",d:"Starts black and white, then colour washes in.",sec:2.5,fade:.3},
+ stack:{n:"Tossed prints",d:"Prints land on a pile, one per beat.",sec:1.3,fade:0},
+ strips:{n:"Stacked strips",d:"Three wide strips slide in to fill the screen.",sec:.75,fade:0},
+ wall:{n:"Picture wall",d:"Glides from one to the next, then shows them all.",sec:1.9,fade:0},
+ gallery:{n:"Gallery frame",d:"Whole picture on white, nothing cropped.",sec:2.1,fade:.2}};
+const LINES={dogs:["Wait for the last one","Which one is your favourite?","Best day of the week","Someone was a very good dog"],
+ places:["Do you see it?","Wait for the last one","Which view would you choose?","I had to stop the car"],
+ both:["Wait for the last one","Which one is your favourite?","Best walk of the year","Happy place"]};
+let photos=[],sel=-1,sample=true,hist=[],playing=false,t0=0,tNow=0,full=false,live=null,job=0;
+const S={subject:"both",look:"",pace:1,line:"Wait for the last one",song:null};
+try{Object.assign(S,JSON.parse(localStorage.getItem("photo-reels")||"{}"))}catch(e){}
+Object.assign(S,window.claude?.hot?.data||{});
+window.claude?.hot?.snapshot?.(()=>({subject:S.subject,look:S.look,pace:S.pace,line:S.line,song:S.song}));
+const keep=()=>{try{localStorage.setItem("photo-reels",JSON.stringify({subject:S.subject,look:S.look,pace:S.pace}))}catch(e){}};
+
+/* ---------- pictures and videos ---------- */
+// Mediabunny (MPL 2.0) reads video clips frame by frame and writes the finished MP4.
+let mbp;const MB=()=>mbp||=new Promise((ok,no)=>{const e=document.createElement("script");e.src="mediabunny.js";e.onload=()=>ok(window.Mediabunny);e.onerror=()=>{mbp=null;no(new Error("load"))};document.head.append(e)});
+const wait=(el,ev,ms)=>new Promise((ok,no)=>{const t=setTimeout(()=>no(new Error("slow")),ms);el.addEventListener(ev,()=>{clearTimeout(t);ok()},{once:true});el.addEventListener("error",()=>{clearTimeout(t);no(new Error("bad"))},{once:true})});
+async function seek(el,t){if(Math.abs(el.currentTime-t)<.01&&el.readyState>1)return;const w=wait(el,"seeked",4000);el.currentTime=t;await w}
+async function openVideo(file){const el=document.createElement("video");Object.assign(el,{muted:true,playsInline:true,preload:"auto"});el.setAttribute("playsinline","");const w=wait(el,"loadeddata",15000);el.src=URL.createObjectURL(file);el.load();
+  el.play().then(()=>el.pause()).catch(()=>{});await w;el.pause();
+  if(!isFinite(el.duration)){await seek(el,1e6).catch(()=>{});}
+  await seek(el,Math.min(.1,el.duration/2)).catch(()=>{});return el}
+const still=p=>{p.mid=shrink(p.el,p.w,p.h,1200);p.thumb=null};
+const canvas=(w,h)=>{const c=document.createElement("canvas");c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
+function shrink(src,w,h,max){const k=Math.min(1,max/Math.max(w,h)),c=canvas(w*k,h*k),x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(src,0,0,c.width,c.height);return c}
+// Finds the likely subject: parts that are detailed and differ in colour from the rest of the picture.
+function findFocus(src){
+  const W=48,H=Math.max(8,Math.round(48*src.height/src.width)),c=canvas(W,H),x=c.getContext("2d",{willReadFrequently:true});x.drawImage(src,0,0,W,H);
+  const d=x.getImageData(0,0,W,H).data,m=[0,0,0],n=W*H;let e=0;
+  for(let i=0;i<n;i++)for(let k=0;k<3;k++)m[k]+=d[i*4+k]/n;
+  const v=[];
+  for(let y=1;y<H-1;y++)for(let X=1;X<W-1;X++){const i=(y*W+X)*4;let col=0,edge=0;
+    for(let k=0;k<3;k++){col+=Math.abs(d[i+k]-m[k]);edge+=Math.abs(d[i+4+k]-d[i-4+k])+Math.abs(d[i+W*4+k]-d[i-W*4+k])}
+    const cx=X/W-.5,cy=y/H-.45;v.push([col*(30+edge)*Math.exp(-(cx*cx+cy*cy)*4),X/W,y/H])}
+  // Heads sit at the top of a subject, so aim for the upper third of the area found.
+  v.sort((a,b)=>b[0]-a[0]);const best=v.slice(0,Math.ceil(v.length*.16)).sort((a,b)=>a[2]-b[2]),head=best.slice(Math.floor(best.length*.04),Math.ceil(best.length*.36));let sx=0,sy=0,s=0;
+  for(const p of head){sx+=p[0]*p[1];sy+=p[0]*p[2];s+=p[0]}
+  return s?{x:sx/s,y:sy/s}:{x:.5,y:.4}}
+async function open(file){const url=URL.createObjectURL(file),im=new Image();im.src=url;
+  try{await im.decode()}catch(e){await new Promise((ok,no)=>{if(im.complete&&im.naturalWidth)ok();im.onload=ok;im.onerror=no})}
+  return{im,url}}
+async function addFiles(fs){
+  fs=[...fs];if(!fs.length)return;const bad=[];
+  if(sample){photos=[];sample=false;sel=-1;hist=[]}else snap();
+  for(const[i,f]of fs.entries()){if(photos.length>=20){bad.push("the limit is 20");break}
+    $("note").textContent=`Loading ${i+1} of ${fs.length}`;const film=/^video/.test(f.type)||/\.(mov|mp4|m4v|webm)$/i.test(f.name);
+    try{if(film){const el=await openVideo(f),p={file:f,el,w:el.videoWidth,h:el.videoHeight,dur:el.duration,start:0,hold:1};if(!p.w||!(p.dur>.2))throw 0;still(p);p.focus=findFocus(p.mid);photos.push(p)}
+      else{const{im,url}=await open(f),w=im.naturalWidth,h=im.naturalHeight,mid=shrink(im,w,h,1200);URL.revokeObjectURL(url);photos.push({file:f,w,h,mid,focus:findFocus(mid),hold:1})}}
+    catch(e){bad.push(`"${f.name}" could not be opened`)}}
+  if(!photos.length)samples();
+  if(!S.look||S.auto)autoLook();
+  draw();stats(bad)}
+function autoLook(){const wide=photos.filter(p=>p.w>p.h).length/photos.length;S.auto=true;
+  S.look=S.subject=="dogs"?"beat":S.subject=="places"?"drift":wide>.6?"drift":"beat"}
+function samples(){sample=true;photos=[["#ffd9a0","#f08a4b","#1d5c36","sun"],["#8fd0ff","#d9f1ff","#2f8a4a","cloud"],["#0b1b3a","#274a7a","#0d2418","moon"],["#ffc7b0","#7d8fd8","#2b5a50","lake"],["#bfe7ff","#fff2c9","#5c9a3a","sun"]].map((a,i)=>{
+  const c=canvas(i%2?1100:825,i%2?825:1100),x=c.getContext("2d"),W=c.width,H=c.height,g=x.createLinearGradient(0,0,0,H*.7);g.addColorStop(0,a[0]);g.addColorStop(1,a[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
+  const fx=W*(.35+.08*i),fy=H*.3;
+  if(a[3]=="moon"){x.fillStyle="#fff";for(let k=0;k<60;k++)x.fillRect((k*197)%W,(k*89)%(H*.5),3,3);x.fillStyle="#ffe9b0";x.beginPath();x.arc(fx,fy,70,0,7);x.fill();x.fillStyle=a[0];x.beginPath();x.arc(fx+30,fy-18,64,0,7);x.fill()}
+  else{x.fillStyle=a[3]=="cloud"?"#fff":"#fff3cf";x.beginPath();x.arc(fx,fy,70,0,7);if(a[3]=="cloud"){x.arc(fx+80,fy+15,50,0,7);x.arc(fx-75,fy+20,45,0,7)}x.fill()}
+  for(let l=0;l<4;l++){x.globalAlpha=.35+.2*l;x.fillStyle=a[2];x.beginPath();x.moveTo(0,H);for(let X=0;X<=W;X+=10)x.lineTo(X,H*(.5+.11*l)+Math.sin(X/W*(5-l)+i*2+l*1.7)*H*(.07-.012*l));x.lineTo(W,H);x.fill()}x.globalAlpha=1;
+  if(a[3]=="lake"){x.fillStyle="#9ac4e6";x.beginPath();x.ellipse(W*.5,H*.84,W*.38,H*.07,0,0,7);x.fill()}
+  for(let k=0;k<6;k++){const X=W*(.08+.17*k),y=H*(.8+.03*(k%3)),s=50+14*(k%3);x.fillStyle="#123d25";for(let q=0;q<3;q++){x.beginPath();x.moveTo(X,y-s*(1.9-.45*q));x.lineTo(X-s*(.3+.13*q),y-s*(1.1-.45*q));x.lineTo(X+s*(.3+.13*q),y-s*(1.1-.45*q));x.fill()}}
+  return{w:W,h:H,mid:c,focus:{x:fx/W,y:.32},hold:1}})}
+
+/* ---------- timing and drawing ---------- */
+const song=()=>S.song&&find(S.song);
+const bpm=()=>song()?.bpm||100;
+const near=(beat,want)=>[1,2,4,8,16].reduce((a,b)=>Math.abs(Math.log(b*beat/want))<Math.abs(Math.log(a*beat/want))?b:a)*beat;
+// Each entry: at = when it appears, d = its turn, end = how long a video keeps playing.
+function timeline(){const L=LOOKS[S.look],beat=60/bpm(),N=photos.length;let at=0;const c=[];
+  if(S.look=="strips"){const step=near(beat,L.sec*S.pace);let i=0,pg=0;while(i<N){const m=N-i==4?2:Math.min(3,N-i),h=Math.max(...photos.slice(i,i+m).map(p=>p.hold)),rest=near(beat,1.7*S.pace)*h,end=at+step*m+rest;
+      for(let k=0;k<m;k++)c.push({i:i+k,k,m,pg,at:at+k*step,d:k<m-1?step:step+rest,end});i+=m;pg++;at=end}return{c,total:at}}
+  const base=near(beat,L.sec*S.pace);
+  photos.forEach((p,i)=>{let d=base*p.hold;if(p.el)d=near(beat,Math.max(L.sec*S.pace,2.4))*p.hold;else if(i==N-1&&i&&d<2.4&&p.hold==1&&S.look!="wall")d*=2;
+    if(!i&&S.line.trim())while(d<1.9)d*=2;
+    if(p.el)while(d>p.dur-p.start+.05&&d>beat*1.01)d-=beat;
+    c.push({i,at,d,end:at+d});at+=d});
+  const tail=S.look=="wall"&&N>1?Math.max(2.4,near(beat,2.6)):0;return{c,tail,total:at+tail}}
+const clipTime=(p,o,t)=>Math.min(p.start+clamp(t,o.at,o.end)-o.at,p.dur-.04);
+const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+// Draws a picture so it covers the frame. k = extra zoom; (fx,fy) = the point to centre on.
+function cover(x,src,W,H,k,fx,fy){const s=Math.max(W/src.width,H/src.height)*k,w=src.width*s,h=src.height*s;
+  x.drawImage(src,clamp(W/2-fx*w,W-w,0),clamp(H/2-fy*h,H-h,0),w,h)}
+// Fills a box with a picture, cropped around its focus point.
+function fill(x,src,dx,dy,dw,dh,f,k=1){const s=Math.max(dw/src.width,dh/src.height)*k,w=dw/s,h=dh/s;x.drawImage(src,clamp(f.x*src.width-w/2,0,src.width-w),clamp(f.y*src.height-h/2,0,src.height-h),w,h,dx,dy,dw,dh)}
+const rnd=(i,k)=>{const v=Math.sin(i*127.1+k*311.7)*43758.5453;return(v-Math.floor(v))*2-1};
+const tiny=canvas(18,32),tx=tiny.getContext("2d"),tiny2=canvas(72,128),tx2=tiny2.getContext("2d");
+function backdrop(x,src,W,H,p){tx.imageSmoothingQuality=tx2.imageSmoothingQuality="high";cover(tx,src,18,32,1.1,p.focus.x,p.focus.y);tx2.drawImage(tiny,0,0,72,128);x.drawImage(tiny2,0,0,W,H);x.fillStyle="rgb(0 0 0/.35)";x.fillRect(0,0,W,H)}
+function clip(x,W,H,o,u,src){const p=photos[o.i],f=p.focus,L=S.look;u=clamp(u,0,1);const s=u*o.d;
+  if(L=="beat"){const pop=Math.pow(1-clamp(s/.28,0,1),3);cover(x,src,W,H,1.03+.12*pop+.05*u,f.x,f.y)}
+  else if(L=="colour"){cover(x,src,W,H,1.02+.08*u,f.x,f.y);const e=ease(clamp((u-.22)/.42,0,1));
+    if(e<1){const up=o.i%2,g=up?x.createLinearGradient(0,H*(1.3-1.6*e),0,H*(1-1.6*e)):x.createLinearGradient(W*(1.6*e-.3),0,W*1.6*e,0);g.addColorStop(0,"rgb(128 128 128/0)");g.addColorStop(1,"rgb(128 128 128/1)");x.globalCompositeOperation="saturation";x.fillStyle=g;x.fillRect(0,0,W,H);x.globalCompositeOperation="source-over"}}
+  else if(L=="drift"&&p.el)cover(x,src,W,H,1.02,f.x,f.y);
+  else if(L=="drift"){const e=.5-.5*Math.cos(Math.PI*u),dir=o.i%2?1:-1;
+    if(p.w>p.h*.8){const half=W/2/(src.width*H/src.height*1.06),a=clamp(f.x-dir*.26,half,1-half),b=clamp(f.x+dir*.12,half,1-half);cover(x,src,W,H,1.06,a+(b-a)*e,f.y)}
+    else cover(x,src,W,H,dir>0?1.02+.14*u:1.16-.14*u,f.x,f.y)}
+  else if(L=="gallery"){x.fillStyle="#fff";x.fillRect(0,0,W,H);const k=Math.min(W*.86/src.width,H*.6/src.height)*(1+.03*u),w=src.width*k,h=src.height*k;x.drawImage(src,(W-w)/2,(H*1.03-h)/2,w,h)}
+  else{const e=ease(clamp((u-.22)/.5,0,1)),fit=Math.min(W/src.width,H/src.height),fill=Math.max(W/src.width,H/src.height),tall=p.h/p.w>1.45,end=tall?fill:fit,start=fill*2.1,k=Math.exp(Math.log(start)*(1-e)+Math.log(end)*e)*(1+.03*u*(1-e)),w=src.width*k,h=src.height*k;
+    if(!tall&&e>0)backdrop(x,src,W,H,p);
+    const px=W/2-(f.x*(1-e)+.5*e)*w,py=H/2-(f.y*(1-e)+.5*e)*h;x.drawImage(src,w>W?clamp(px,W-w,0):(W-w)/2,h>H?clamp(py,H-h,0):(H-h)/2,w,h)}}
+const SCENES={
+ stack(x,W,H,t,c,i,get,tl){
+  // While making the video, prints that have settled are drawn once and reused.
+  if(tl.pile){if(tl.pileAt!==i){tl.pileAt=i;const q=tl.pile.getContext("2d");SCENES.prints(q,W,H,t,c,i,get,Math.max(0,i-5),i-1)}x.drawImage(tl.pile,0,0);SCENES.prints(x,W,H,t,c,i,get,i,i,true)}
+  else SCENES.prints(x,W,H,t,c,i,get,Math.max(0,i-5),i)},
+ prints(x,W,H,t,c,i,get,from,to,over){if(!over)backdrop(x,photos[0].mid,W,H,photos[0]);
+  for(let j=from;j<=to;j++){const p=photos[j],src=get(j),s=t-c[j].at,e=1-Math.pow(1-clamp(s/.32,0,1),3),k=Math.min(W*.76/src.width,H*.56/src.height),w=src.width*k,h=src.height*k,b=W*.028,z=1+.55*(1-e)+(j==i?.02*clamp(s/c[j].d,0,1):.02);
+   x.save();x.globalAlpha=clamp(s/.12,0,1);x.translate(W*(.5+.05*rnd(j,1)),H*(.51+.035*rnd(j,2))-H*.12*(1-e));x.rotate((rnd(j,3)*6+(1-e)*14*(j%2?1:-1))*Math.PI/180);x.scale(z,z);
+   x.shadowColor="rgb(0 0 0/.45)";x.shadowBlur=W*(.03+.05*(1-e));x.shadowOffsetY=W*(.012+.05*(1-e));x.fillStyle="#fff";x.fillRect(-w/2-b,-h/2-b,w+2*b,h+2*b);x.shadowColor="transparent";x.drawImage(src,-w/2,-h/2,w,h);x.restore()}},
+ strips(x,W,H,t,c,i,get){const pg=c[i].pg;backdrop(x,photos[0].mid,W,H,photos[0]);
+  for(const o of c){if(o.pg<pg-1||o.pg>pg||o.at>t)continue;const g=H*.004,h=H/o.m,e=1-Math.pow(1-clamp((t-o.at)/.42,0,1),4),dx=o.pg==pg?W*(1-e)*(o.k%2?-1:1):0,y=o.k*h;
+   x.save();x.beginPath();x.rect(dx,y,W,h);x.clip();x.fillStyle="#fff";x.fillRect(dx,y,W,h);fill(x,get(o.i),dx,y+(o.k?g/2:0),W,h-(o.k?g/2:0)-(o.k<o.m-1?g/2:0),{x:photos[o.i].focus.x,y:photos[o.i].focus.y+.06},1.02+.05*clamp((t-o.at)/(o.end-o.at),0,1));x.restore()}},
+ wall(x,W,H,t,c,i,get,tl){const N=c.length,cols=N<2?1:N<5?2:N<10?3:4,rows=Math.ceil(N/cols),cw=1,ch=1.25,gp=.06,TW=cols*(cw+gp)-gp,TH=rows*(ch+gp)-gp;
+  const pos=j=>{const r=Math.floor(j/cols),n=r==rows-1?N-r*cols:cols;return[(j-r*cols)*(cw+gp)+(cols-n)*(cw+gp)/2+cw/2,r*(ch+gp)+ch/2]};
+  const Z1=W*.9,Z2=Math.min(W*.92/TW,H*.74/TH),last=c[N-1],out=t-(last.at+last.d);let X,Y,Z;
+  if(out>0&&tl.tail){const e=ease(clamp(out/1.3,0,1)),a=pos(N-1);X=a[0]+(TW/2-a[0])*e;Y=a[1]+(TH/2-a[1])*e;Z=Math.exp(Math.log(Z1)*(1-e)+Math.log(Z2)*e)}
+  else{const a=pos(Math.max(0,i-1)),b=pos(i),e=i?ease(clamp((t-c[i].at)/Math.min(.75,c[i].d*.55),0,1)):1;X=a[0]+(b[0]-a[0])*e;Y=a[1]+(b[1]-a[1])*e;Z=Z1*(1-.3*Math.sin(Math.PI*e))*(1+.03*clamp((t-c[i].at)/c[i].d,0,1))}
+  x.fillStyle="#0c1a12";x.fillRect(0,0,W,H);
+  for(let j=0;j<N;j++){const[px,py]=pos(j),w=cw*Z,h=ch*Z,l=W/2+(px-X)*Z-w/2,q=H/2+(py-Y)*Z-h/2;if(l>W||q>H||l+w<0||q+h<0)continue;fill(x,get(j),l,q,w,h,photos[j].focus)}}};
+// Which pictures are on screen, so only those are held at full size while the video is made.
+function visible(t,tl){const c=tl.c;let i=c.findIndex(o=>t<o.at+o.d);if(i<0)i=c.length-1;
+  return S.look=="strips"?c.filter(o=>o.pg==c[i].pg||o.pg==c[i].pg-1).map(o=>o.i):S.look=="stack"?c.slice(Math.max(0,i-5),i+1).map(o=>o.i):i?[i-1,i]:[0]}
+function render(x,W,H,t,tl,get){
+  const c=tl.c;let i=c.findIndex(o=>t<o.at+o.d);if(i<0)i=c.length-1;const o=c[i],fd=Math.min(LOOKS[S.look].fade,o.d*.4),into=t-o.at;
+  x.globalAlpha=1;x.imageSmoothingQuality="high";
+  if(SCENES[S.look])SCENES[S.look](x,W,H,t,c,i,get,tl);
+  else if(i&&fd&&into<fd){clip(x,W,H,c[i-1],1,get(c[i-1].i));x.globalAlpha=into/fd;clip(x,W,H,o,into/o.d,get(o.i));x.globalAlpha=1}
+  else clip(x,W,H,o,into/o.d,get(o.i));
+  const line=S.line.trim(),until=Math.min(S.look=="strips"?c[0].end:c[0].d,3.6);
+  if(line&&t<until){x.globalAlpha=clamp((until-t)/.3,0,1);const g=S.look=="gallery",fs=W*.088;x.font=`700 ${fs}px Gabarito, Figtree, sans-serif`;x.textAlign="center";x.textBaseline="middle";
+    const wrap=max=>{const o=[];let r="";for(const w of line.split(/\s+/)){const q=r?r+" "+w:w;if(r&&x.measureText(q).width>max){o.push(r);r=w}else r=q}o.push(r);return o};
+    let rows=wrap(W*.76);if(rows.length>1)for(let m=.72;m>.3;m-=.04){const o=wrap(W*m);if(o.length>rows.length)break;rows=o}
+    const own={gallery:.13,stack:.11,wall:.1,strips:.5}[S.look],low=!own&&photos[0].focus.y<.46,y0=H*(own||(low?.68:.2))-(rows.length-1)*fs*.55; // words stay off the subject's face
+    if(!own){const v=x.createLinearGradient(0,low?H:0,0,low?H*.45:H*.42);v.addColorStop(0,"rgb(0 0 0/.55)");v.addColorStop(1,"rgb(0 0 0/0)");x.fillStyle=v;x.fillRect(0,low?H*.45:0,W,H*.55)}
+    x.fillStyle=g?"#111":"#fff";if(!g){x.shadowColor="rgb(0 0 0/.55)";x.shadowBlur=fs*.3}
+    rows.forEach((s,k)=>x.fillText(s,W/2,y0+k*fs*1.1));x.shadowBlur=0;x.globalAlpha=1}}
+
+/* ---------- music ---------- */
+const DATA=()=>window.SONGS||{updated:"",list:[]},key=s=>s.title+"|"+s.artist,audio=new Audio();audio.preload="auto";let audioOff=0,heard="";
+const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const find=k=>[...DATA().list,...(live||[])].find(s=>key(s)==k);
+function ranked(){const l=DATA().list.filter(s=>!s.until||s.until>=today());return S.subject=="both"?l:[...l.filter(s=>s.fits.includes(S.subject)),...l.filter(s=>!s.fits.includes(S.subject))]}
+// Measures tempo and the first beat from a 30-second preview.
+async function measure(s){if(s.phase!=null||!s.preview)return;
+  const b=await(await fetch(s.preview)).arrayBuffer(),A=window.OfflineAudioContext||window.webkitOfflineAudioContext,a=await new A(1,22050,22050).decodeAudioData(b),d=a.getChannelData(0),h=Math.round(a.sampleRate/100),n=Math.floor(d.length/h),e=new Float32Array(n),v=new Float32Array(n);
+  for(let i=0;i<n;i++){let q=0;for(let j=i*h;j<(i+1)*h;j++)q+=d[j]*d[j];e[i]=Math.log(1e-6+q/h)}
+  let m=0;for(let i=1;i<n;i++){v[i]=Math.max(0,e[i]-e[i-1]);m+=v[i]/n}for(let i=0;i<n;i++)v[i]-=m;
+  if(!s.bpm){let best=-1;for(let B=65;B<=170;B+=.5){let q=0;for(let k=1;k<=4;k++){const l=6000/B*k,f=Math.floor(l),w=l-f;for(let i=0;i+f+1<n;i++)q+=v[i]*(v[i+f]*(1-w)+v[i+f+1]*w)/k}q*=Math.exp(-.5*Math.pow(Math.log2(B/110)/.8,2));if(q>best){best=q;s.bpm=B}}}
+  let top=-1e9;const L=6000/s.bpm;for(let p=0;p<L;p++){let q=0;for(let i=p;i<n;i+=L)q+=v[Math.round(i)]||0;if(q>top){top=q;s.phase=p/100}}}
+async function previews(){const l=DATA().list.filter(s=>s.apple);
+  try{const j=await(await fetch("https://itunes.apple.com/lookup?id="+l.map(s=>s.apple).join(","))).json();
+    for(const r of j.results){const s=l.find(s=>s.apple==r.trackId);if(s&&/^https:/.test(r.previewUrl||"")){s.preview=r.previewUrl;s.store=r.trackViewUrl}}drawSongs()}catch(e){}}
+async function loadLive(){const b=$("live");b.disabled=true;b.textContent="Loading";
+  try{const j=await(await fetch("https://itunes.apple.com/us/rss/topsongs/limit=10/json")).json();
+    live=j.feed.entry.map(e=>({title:e["im:name"].label,artist:e["im:artist"].label,mood:"Apple top song, US",seen:"today",chart:true,fits:[],bpm:null,preview:[].concat(e.link).map(k=>k.attributes).find(k=>k.type?.startsWith("audio"))?.href,store:[].concat(e.link)[0].attributes.href}));
+    full=true;b.hidden=true}catch(e){b.textContent="Not available here"}drawSongs()}
+function choose(k){const same=S.song==k;S.song=k;tiles();const s=find(k);
+  if(s?.preview){if(heard!=k){audio.src=s.preview;heard=k}audioOff=s.phase||0;
+    if(same&&playing)stop();else start();
+    measure(s).then(()=>{if(S.song==k){audioOff=s.phase||0;info();if(playing&&heard==k)audio.currentTime=audioOff}}).catch(()=>{})}
+  else{audio.pause();heard="";start()}
+  drawSongs();info()}
+function start(){playing=true;t0=performance.now()-(tNow=0);const s=song();if(s?.preview&&heard==S.song){try{audio.currentTime=audioOff}catch(e){}audio.play().catch(()=>{})}$("play").classList.add("on");tick()}
+function stop(){playing=false;audio.pause();for(const p of photos)p.el?.pause();$("play").classList.remove("on")}
+
+/* ---------- screen ---------- */
+const cx=$("cv").getContext("2d");let raf=0,sizes=[540,960];
+const mini=$("mini"),mx=mini.getContext("2d");let away=false;
+const shot=i=>photos[i].shown?photos[i].live:photos[i].mid;
+// Keeps each video clip in step with the preview clock.
+function feed(t,tl){for(const o of tl.c){const p=photos[o.i],el=p.el;if(!el)continue;
+  if(playing&&t>=o.at&&t<o.end){const w=clipTime(p,o,t);if(el.paused){if(Math.abs(el.currentTime-w)>.15)el.currentTime=w;el.play().catch(()=>{})}else if(Math.abs(el.currentTime-w)>.4&&!el.seeking)el.currentTime=w;
+    if(el.readyState>1&&!el.seeking){const k=Math.min(1,800/Math.max(p.w,p.h));p.live||=canvas(p.w*k,p.h*k);p.live.getContext("2d").drawImage(el,0,0,p.live.width,p.live.height);p.shown=true}}
+  else{if(!el.paused)el.pause();if(t<o.at){p.shown=false;if(playing&&!el.seeking&&Math.abs(el.currentTime-p.start)>.1)el.currentTime=p.start}}}}
+function paint(t){if(!photos.length)return;const tl=timeline();feed(t,tl);render(cx,...sizes,t,tl,shot);if(away)mx.drawImage($("cv"),0,0,124,220)}
+// Once the big preview scrolls off, a small copy stays beside the button so every change is visible.
+function bar(){mini.hidden=!away;$("bar2").hidden=sample&&!away;$("make").textContent=sample?"Choose pictures and videos":"Make my reel";if(away)mx.drawImage($("cv"),0,0,124,220)}
+const seen=new IntersectionObserver(e=>{away=!e[0].isIntersecting;bar()},{threshold:.35});seen.observe($("cv"));mini.onclick=()=>$("cv").scrollIntoView({behavior:"smooth",block:"center"});
+function tick(){cancelAnimationFrame(raf);if(!playing)return;const T=timeline().total,a=heard==S.song&&!audio.paused&&audio.currentTime>0;
+  tNow=a?Math.max(0,audio.currentTime-audioOff):(performance.now()-t0)/1000;
+  if(tNow>=T||audio.ended&&a){t0=performance.now();tNow=0;if(a)audio.currentTime=audioOff}
+  paint(tNow);raf=requestAnimationFrame(tick)}
+function info(){const T=timeline().total;$("len").textContent=`${Math.round(T)} seconds`;if(!playing)paint(Math.min(.6,T/2))}
+function stats(bad=[]){const T=timeline().total,n=photos.length;
+  $("note").textContent=(bad.length?`Some were left out: ${bad.join("; ")}. `:"")+(sample?"These are sample drawings. Choose 5 to 10 of your own to replace them.":n<3?"Add a few more. Five to ten work best.":T>30?`This reel is ${Math.round(T)} seconds. Shorter ones are more often watched to the end.`:"Hold and drag to change the order. Tap one to adjust it."+(photos.some(p=>p.el)?" Videos play without their own sound, so the song comes through.":""));
+  $("pick").textContent=sample?"Choose pictures and videos":"Add more";bar()}
+const snap=()=>{hist.push([photos.slice(),sel]);if(hist.length>30)hist.shift()};
+function tiles(){const tl=timeline().c;$("strip").replaceChildren(...photos.map((p,i)=>{const b=document.createElement("button"),n=document.createElement("b"),s=document.createElement("em"),o=tl[i];b._p=p;b.setAttribute("aria-label",`${p.el?"Video":"Picture"} ${i+1}, ${o.d.toFixed(1)} seconds`);b.setAttribute("aria-pressed",i==sel);p.thumb||=shrink(p.mid,p.mid.width,p.mid.height,260);
+  const pic=canvas(168,224);fill(pic.getContext("2d"),p.thumb,0,0,168,224,p.focus);n.textContent=i+1;s.textContent=(p.el?"\u25B6\uFE0E ":"")+(o.end-o.at).toFixed(1)+"s";b.append(pic,n,s);b.onclick=()=>{if(skip){skip=false;return}sel=sel==i?-1:i;draw()};return b}))}
+function draw(){tiles();
+  $("edit").hidden=sel<0;$("undo").hidden=!hist.length;$("shuffle").hidden=photos.length<3;$("mix").hidden=!(photos.some(p=>p.el)&&photos.some(p=>!p.el));
+  if(sel>=0){const p=photos[sel],d=document.createElement("div"),c=shrink(p.mid,p.mid.width,p.mid.height,700);d.className="dot";d.style.left=p.focus.x*100+"%";d.style.top=p.focus.y*100+"%";$("pic").replaceChildren(c,d);
+    $("tapNote").textContent=`${p.el?"Video":"Picture"} ${sel+1}. Tap the most important spot, such as the eyes, and the reel keeps it in view.`;
+    $("startL").hidden=!p.el;if(p.el){$("start").max=Math.max(0,p.dur-1).toFixed(1);$("start").value=p.start;$("startT").textContent=p.start.toFixed(1)+" seconds"}
+    for(const b of $("hold").children)b.setAttribute("aria-pressed",+b.dataset.v==p.hold);
+    $("left").disabled=$("first").disabled=sel==0;$("right").disabled=sel==photos.length-1;$("del").disabled=photos.length<2;$("again").disabled=photos.length>19}
+  for(const id of["subject","pace"])for(const b of $(id).children)b.setAttribute("aria-pressed",b.dataset.v==S[id]);
+  $("looks").replaceChildren(...Object.entries(LOOKS).map(([k,l])=>{const b=document.createElement("button"),s=document.createElement("small");b.dataset.v=k;b.append(l.n,s);s.textContent=l.d;b.setAttribute("aria-pressed",k==S.look);b.onclick=()=>{S.look=k;S.auto=false;keep();draw();start()};return b}));
+  $("lines").replaceChildren(...LINES[S.subject].map(t=>{const b=document.createElement("button");b.textContent=t;b.setAttribute("aria-pressed",t==S.line);b.onclick=()=>{S.line=$("line").value=t;draw();start()};return b}));
+  drawSongs();stats();info()}
+function drawSongs(){const l=ranked();if(!S.song||!find(S.song))S.song=l[0]?key(l[0]):null;
+  let show=full?[...(live||[]),...l]:l.slice(0,4);const s=song();if(s&&!show.includes(s))show=[...show,s];
+  $("songs").replaceChildren(...show.map(s=>{const b=document.createElement("button"),i=document.createElement("i"),d=document.createElement("span"),t=document.createElement("strong"),m=document.createElement("small"),on=key(s)==S.song;b.className="song";b.setAttribute("aria-pressed",on);
+    i.innerHTML=s.preview?(on&&playing?'<svg width="20" height="22"><path d="M2 1h6v20H2zM12 1h6v20h-6z" fill="#10291b"/></svg>':'<svg width="20" height="22"><path d="M2 1l17 10L2 21z" fill="#10291b"/></svg>'):'<svg width="22" height="24"><path d="M8 3l12-2v16a4 4 0 1 1-3-4V6l-6 1v13a4 4 0 1 1-3-4z" fill="#10291b"/></svg>';
+    t.textContent=`${s.title}, ${s.artist}`;m.textContent=s.chart?s.mood:`${s.mood}. ${s.reels} reels, ${s.rising?"rising":"popular"} in ${s.seen}`;d.append(t,m);b.append(i,d);b.onclick=()=>choose(key(s));return b}));
+  const age=(Date.parse(today())-Date.parse(DATA().updated))/864e5;$("more").hidden=full||l.length<5;
+  $("songNote").textContent=age>21?`This list was last refreshed ${Math.round(age/7)} weeks ago. "Most popular today" is always current.`:"Songs trending on Reels, best match first. The song sets how fast the pictures change.";
+  const c=$("credit");c.hidden=!s?.store;if(s?.store){const a=document.createElement("a");a.href=/^https:/.test(s.store)?s.store:"#";a.target="_blank";a.rel="noopener";a.textContent=`${s.title} on Apple Music`;a.style.color="inherit";c.replaceChildren("Preview from Apple: ",a)}}
+
+$("pick").onclick=()=>$("files").click();
+$("files").onchange=async e=>{const f=[...e.target.files];e.target.value="";stop();$("make").disabled=true;try{await addFiles(f)}finally{$("make").disabled=false}start()};
+$("play").onclick=()=>{playing?stop():start();drawSongs()};
+$("pic").onclick=e=>{const r=$("pic").getBoundingClientRect();photos[sel].focus={x:clamp((e.clientX-r.left)/r.width,0,1),y:clamp((e.clientY-r.top)/r.height,0,1)};draw()};
+const move=to=>{snap();const[p]=photos.splice(sel,1);photos.splice(to,0,p);sel=to;draw()};
+$("left").onclick=()=>move(sel-1);$("right").onclick=()=>move(sel+1);$("first").onclick=()=>move(0);
+$("del").onclick=()=>{snap();photos[sel].el?.pause();photos.splice(sel,1);sel=Math.min(sel,photos.length-1);draw()};
+$("again").onclick=async()=>{const p=photos[sel],q={...p,focus:{...p.focus},thumb:null,live:null,shown:false};if(p.el){try{q.el=await openVideo(p.file);q.start=Math.min(p.start+3,Math.max(0,p.dur-1));await seek(q.el,q.start);still(q)}catch(e){return}}snap();photos.splice(sel+1,0,q);sel++;draw()};
+$("undo").onclick=()=>{const h=hist.pop();if(!h)return;stop();[photos,sel]=h;sel=Math.min(sel,photos.length-1);draw()};
+$("shuffle").onclick=()=>{snap();sel=-1;for(let i=photos.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[photos[i],photos[j]]=[photos[j],photos[i]]}draw();start()};
+$("mix").onclick=()=>{snap();sel=-1;const v=photos.filter(p=>p.el),f=photos.filter(p=>!p.el),q=new Map([...v.map((p,i)=>[p,(i+.5)/v.length]),...f.map((p,i)=>[p,(i+.5)/f.length])]);photos.sort((a,b)=>q.get(a)-q.get(b));draw();start()};
+$("hold").onclick=e=>{const v=+e.target.dataset.v;if(!v)return;photos[sel].hold=v;draw()};
+let sb=false;$("start").oninput=async()=>{const p=photos[sel];if(!p?.el)return;stop();p.start=+$("start").value;$("startT").textContent=p.start.toFixed(1)+" seconds";p.shown=false;if(sb)return;sb=true;
+  try{let s;do{s=p.start;await seek(p.el,s);still(p)}while(s!=p.start)}catch(e){}sb=false;if(photos[sel]==p){const c=$("pic").querySelector("canvas");c.getContext("2d").drawImage(p.mid,0,0,c.width,c.height)}tiles();info()};
+// Drag to reorder: hold briefly on a touch screen, or just drag with a mouse.
+let skip=false,g=null;const st=$("strip");
+const lift=()=>{if(!g)return;g.on=true;g.off=g.x-(g.b.getBoundingClientRect().left);g.b.classList.add("drag");try{st.setPointerCapture(g.id)}catch(e){}navigator.vibrate?.(8);slide()};
+const slide=()=>{if(!g?.on)return;const r=st.getBoundingClientRect(),b=g.b;
+  if(g.x>r.right-36)st.scrollLeft+=7;else if(g.x<r.left+36)st.scrollLeft-=7;
+  for(const o of st.children)if(o!=b){const l=r.left+o.offsetLeft-st.scrollLeft,m=l+o.offsetWidth/2,after=b.compareDocumentPosition(o)&4;if(after&&g.x>m)o.after(b);else if(!after&&g.x<m){o.before(b);break}}
+  b.style.transform=`translateX(${g.x-g.off-(r.left+b.offsetLeft-st.scrollLeft)}px) scale(1.06)`;cancelAnimationFrame(g.r);if(g.x>r.right-36||g.x<r.left+36)g.r=requestAnimationFrame(slide)};
+st.onpointerdown=e=>{const b=e.target.closest("button");if(!b||e.button)return;skip=false;g={b,x:e.clientX,x0:e.clientX,id:e.pointerId,mouse:e.pointerType=="mouse",on:false};if(!g.mouse)g.timer=setTimeout(lift,260)};
+st.onpointermove=e=>{if(!g||e.pointerId!=g.id)return;g.x=e.clientX;if(g.on)slide();else if(Math.abs(g.x-g.x0)>7){if(g.mouse)lift();else{clearTimeout(g.timer);g=null}}};
+const drop=()=>{if(!g)return;clearTimeout(g.timer);cancelAnimationFrame(g.r);const was=g;g=null;if(!was.on)return;skip=true;setTimeout(()=>skip=false,60);const order=[...st.children].map(b=>b._p),cur=photos[sel];if(order.some((p,i)=>p!=photos[i])){snap();photos=order;sel=cur?photos.indexOf(cur):-1}draw()};
+st.onpointerup=st.onpointercancel=drop;st.addEventListener("touchmove",e=>{if(g?.on)e.preventDefault()},{passive:false});st.oncontextmenu=e=>e.preventDefault();
+$("subject").onclick=e=>{const v=e.target.dataset.v;if(!v)return;const was=LINES[S.subject].includes(S.line);S.subject=v;autoLook();S.song=null;stop();if(was&&!LINES[v].includes(S.line))S.line=$("line").value=LINES[v][0];keep();draw()};
+$("pace").onclick=e=>{if(!e.target.dataset.v)return;S.pace=+e.target.dataset.v;keep();draw();start()};
+$("line").oninput=e=>{S.line=e.target.value;for(const b of $("lines").children)b.setAttribute("aria-pressed",b.textContent==S.line);if(!playing)paint(.6)};
+$("more").onclick=()=>{full=true;drawSongs()};$("live").onclick=loadLive;
+
+/* ---------- making the video ---------- */
+let result=null,vurl="";
+// Full-size pictures are opened only while they are on screen, so a phone does not run out of memory.
+function bigStore(){const m=new Map(),cap=p=>({reveal:3600,gallery:1900,stack:1500,strips:1800,wall:1700})[S.look]||(p.w>p.h?3000:2300);return{m,get:i=>m.get(i)||photos[i].mid,async need(a){for(const i of[...m.keys()])if(!a.includes(i)){const c=m.get(i);if(c!=photos[i].mid)c.width=c.height=0;m.delete(i)}
+  for(const i of a)if(!m.has(i)){const p=photos[i];if(!p.file||p.el){if(!p.el)m.set(i,p.mid);continue}const{im,url}=await open(p.file);m.set(i,shrink(im,p.w,p.h,cap(p)));URL.revokeObjectURL(url)}}}}
+// Yields the frames of one video clip at the times asked for.
+async function*frames(p,times,M){const k=Math.min(1,1920/Math.max(p.w,p.h)),w=Math.round(p.w*k/2)*2,h=Math.round(p.h*k/2)*2;let n=0;
+  try{const input=new M.Input({source:new M.BlobSource(p.file),formats:M.ALL_FORMATS}),tr=await input.getPrimaryVideoTrack();if(!tr||!await tr.canDecode())throw new Error("decode");
+    const t0=await tr.getFirstTimestamp(),sink=new M.CanvasSink(tr,{width:w,height:h,fit:"fill",poolSize:2});
+    for await(const r of sink.canvasesAtTimestamps(times.map(t=>t+Math.max(0,t0)))){n++;yield r?.canvas}return}catch(e){console.warn("Reading the clip another way:",e.message)}
+  p.el.pause();const c=canvas(w,h),x=c.getContext("2d");for(const t of times.slice(n)){await seek(p.el,t).catch(()=>{});x.drawImage(p.el,0,0,w,h);yield c}}
+async function encode(me,on){const W=1080,H=1920,tl=timeline(),N=Math.round(tl.total*FPS),c=canvas(W,H),x=c.getContext("2d",{alpha:false}),big=bigStore();if(S.look=="stack")tl.pile=canvas(W,H);
+  if(!window.VideoEncoder)throw new Error("old");const M=await MB();if(!await M.canEncodeVideo("avc",{width:W,height:H,bitrate:12e6}))throw new Error("old");
+  const out=new M.Output({format:new M.Mp4OutputFormat({fastStart:"in-memory"}),target:new M.BufferTarget()}),src=new M.CanvasSource(c,{codec:"avc",bitrate:12e6,keyFrameInterval:2,latencyMode:"quality"});out.addVideoTrack(src,{frameRate:FPS});await out.start();
+  const films=tl.c.filter(o=>photos[o.i].el).map(o=>{const p=photos[o.i],a=Math.ceil(o.at*FPS-1e-6),b=Math.min(N,Math.ceil(o.end*FPS-1e-6));return{o,p,a,b}});
+  try{for(let f=0;f<N;f++){if(me!=job){await out.cancel();return null}const t=f/FPS,see=visible(t,tl);await big.need(see);
+      for(const v of films){if(f<v.a||f>=v.b)continue;if(f==v.a)v.it=frames(v.p,Array.from({length:v.b-v.a},(_,k)=>clipTime(v.p,v.o,(v.a+k)/FPS)),M);
+        const r=await v.it.next();if(r.value){let b=big.m.get(v.o.i);if(!b){b=canvas(r.value.width,r.value.height);big.m.set(v.o.i,b)}b.getContext("2d").drawImage(r.value,0,0)}if(f==v.b-1){await v.it.return?.();}}
+      render(x,W,H,t,tl,big.get);await src.add(t,1/FPS);if(f%5==0){on(f/N);await new Promise(r=>setTimeout(r))}}
+    await out.finalize()}catch(e){try{await out.cancel()}catch(_){}throw e}finally{for(const v of films)v.it?.return?.()}
+  return new Blob([out.target.buffer],{type:"video/mp4"})}
+$("make").onclick=async()=>{if(sample){$("files").click();return}stop();drawSongs();const me=++job,s=song();$("dt").textContent="Making your reel";for(const i of["vid","err","done"])$(i).hidden=true;$("busy").hidden=false;$("bar").value=0;$("close").textContent="Cancel";$("saveNote").textContent="";$("dlg").showModal();let lock;
+  try{lock=await navigator.wakeLock?.request("screen")}catch(e){}
+  try{await document.fonts.load("700 90px Gabarito");const b=await encode(me,v=>$("bar").value=v);if(!b||me!=job)return;result=new File([b],`reel-${today()}.mp4`,{type:"video/mp4"});
+    if(vurl)URL.revokeObjectURL(vurl);$("vid").src=vurl=URL.createObjectURL(result);$("vid").hidden=$("done").hidden=false;$("vid").play().catch(()=>{});$("dt").textContent="Your reel is ready";
+    const a=$("ig");a.hidden=!s;if(s){a.href=s.ig?`https://www.instagram.com/reels/audio/${encodeURIComponent(s.ig)}/`:"https://www.instagram.com/";a.textContent=s.ig?"Open the song in Instagram":"Open Instagram"}
+    $("igStep").textContent=!s?"Open Instagram, start a new reel and choose the video.":s.ig?`Open the song below, tap "Use audio" and choose the video you saved.`:`Open Instagram, start a new reel with the video, tap the music note and search for "${s.title}".`}
+  catch(e){console.error(e);if(me!=job)return;$("err").hidden=false;$("dt").textContent="That did not work";$("err").textContent=e.message=="old"?"This browser cannot make videos. On an iPhone, update to iOS 16.4 or later and open the app in Safari.":"The video could not be made. Try again with fewer or shorter clips."}
+  finally{lock?.release?.();if(me==job){$("busy").hidden=true;$("close").textContent="Back to editing"}}};
+$("dlg").onclose=()=>{job++;$("vid").pause()};$("close").onclick=()=>$("dlg").close();
+$("save").onclick=async()=>{const n=$("saveNote");n.textContent="";
+  try{if(window.claude?.use){const d=await window.claude.use("downloads");if(!d)throw new Error("Saving is not available in this view.");await d.save({filename:result.name,data:result});n.textContent="Saved.";return}
+    if(/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)){if(navigator.canShare?.({files:[result]})){await navigator.share({files:[result]});return}}
+    const a=document.createElement("a");a.href=vurl;a.download=result.name;document.body.append(a);a.click();a.remove();n.textContent="Look in your Downloads."}
+  catch(e){if(e.name!="AbortError")n.textContent=e.message||"It was not saved. Tap the button to try again."}};
+
+samples();if(!S.look)autoLook();$("line").value=S.line;
+const boot=()=>{draw();previews()};
+const sc=document.createElement("script");sc.src="songs.js?d="+today();sc.onload=sc.onerror=boot;document.body.append(sc);draw();
+document.fonts?.load("700 40px Gabarito").then(()=>info());
+}
+</script></body></html>
