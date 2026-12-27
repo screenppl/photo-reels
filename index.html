@@ -81,10 +81,6 @@ input[type=range]{width:100%;height:44px;accent-color:var(--grass);display:block
     <div class="row"><button id="left">Earlier</button><button id="right">Later</button><button id="first">Open with this</button><button id="again">Use again</button><button id="del">Remove</button></div>
   </div>
 </section>
-<section>
-  <h2>What do they show?</h2>
-  <div class="row" id="subject"><button data-v="dogs">Dogs</button><button data-v="places">Landscapes</button><button data-v="both">Both</button></div>
-</section>
 
 <style>
 .song{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;text-align:left;justify-content:stretch;width:100%;padding:10px 12px}
@@ -167,15 +163,13 @@ const LOOKS={
  strips:{n:"Stacked strips",d:"Three wide strips slide in to fill the screen.",sec:.75,fade:0},
  wall:{n:"Picture wall",d:"Glides from one to the next, then shows them all.",sec:1.9,fade:0},
  gallery:{n:"Gallery frame",d:"Whole picture on white, nothing cropped.",sec:2.1,fade:.2}};
-const LINES={dogs:["Wait for the last one","Which one is your favourite?","Best day of the week","Someone was a very good dog"],
- places:["Do you see it?","Wait for the last one","Which view would you choose?","I had to stop the car"],
- both:["Wait for the last one","Which one is your favourite?","Best walk of the year","Happy place"]};
+const LINES=["Wait for the last one","Which one is your favourite?","Best walk of the year","Someone was a very good dog","I had to stop the car","Happy place"];
 let photos=[],sel=-1,sample=true,hist=[],playing=false,t0=0,tNow=0,full=false,live=null,job=0;
-const S={subject:"both",look:"",pace:1,line:"Wait for the last one",song:null};
+const S={look:"",pace:1,line:"Wait for the last one",song:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem("photo-reels")||"{}"))}catch(e){}
 Object.assign(S,window.claude?.hot?.data||{});
-window.claude?.hot?.snapshot?.(()=>({subject:S.subject,look:S.look,pace:S.pace,line:S.line,song:S.song}));
-const keep=()=>{try{localStorage.setItem("photo-reels",JSON.stringify({subject:S.subject,look:S.look,pace:S.pace}))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>({look:S.look,pace:S.pace,line:S.line,song:S.song}));
+const keep=()=>{try{localStorage.setItem("photo-reels",JSON.stringify({look:S.look,pace:S.pace}))}catch(e){}};
 
 /* ---------- pictures and videos ---------- */
 // Mediabunny (MPL 2.0) reads video clips frame by frame and writes the finished MP4.
@@ -219,7 +213,7 @@ async function addFiles(fs){
   if(!S.look||S.auto)autoLook();
   draw();stats(bad)}
 function autoLook(){const wide=photos.filter(p=>p.w>p.h).length/photos.length;S.auto=true;
-  S.look=S.subject=="dogs"?"beat":S.subject=="places"?"drift":wide>.6?"drift":"beat"}
+  S.look=wide>.6?"drift":"beat"}
 function samples(){sample=true;photos=[["#ffd9a0","#f08a4b","#1d5c36","sun"],["#8fd0ff","#d9f1ff","#2f8a4a","cloud"],["#0b1b3a","#274a7a","#0d2418","moon"],["#ffc7b0","#7d8fd8","#2b5a50","lake"],["#bfe7ff","#fff2c9","#5c9a3a","sun"]].map((a,i)=>{
   const W=i%2?1100:825,H=i%2?825:1100,c=canvas(W*.6,H*.6),x=c.getContext("2d");x.scale(.6,.6);const g=x.createLinearGradient(0,0,0,H*.7);g.addColorStop(0,a[0]);g.addColorStop(1,a[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
   const fx=W*(.35+.08*i),fy=H*.3;
@@ -307,7 +301,9 @@ function render(x,W,H,t,tl,get){
 const DATA=()=>window.SONGS||{updated:"",list:[]},key=s=>s.title+"|"+s.artist,audio=new Audio();audio.preload="auto";let audioOff=0,heard="";
 const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const SOUNDS=()=>DATA().sounds||[],find=k=>[...DATA().list,...(live||[]),...SOUNDS()].find(s=>key(s)==k);
-function ranked(all=DATA().list){const l=all.filter(s=>!s.until||s.until>=today());return S.subject=="both"?l:[...l.filter(s=>s.fits.includes(S.subject)),...l.filter(s=>!s.fits.includes(S.subject))]}
+function ranked(all=DATA().list){const l=all.filter(s=>!s.until||s.until>=today());
+  // Take turns between dog and landscape songs, so the first few always offer both.
+  const a=l.filter(s=>s.fits.includes("dogs")),b=l.filter(s=>!s.fits.includes("dogs")),o=[];while(a.length||b.length){if(a.length)o.push(a.shift());if(b.length)o.push(b.shift())}return o}
 // Measures tempo and the first beat from a 30-second preview.
 async function measure(s){if(s.phase!=null||!s.preview)return;
   const b=await(await fetch(s.preview)).arrayBuffer(),A=window.OfflineAudioContext||window.webkitOfflineAudioContext,a=await new A(1,22050,22050).decodeAudioData(b),d=a.getChannelData(0),h=Math.round(a.sampleRate/100),n=Math.floor(d.length/h),e=new Float32Array(n),v=new Float32Array(n);
@@ -327,7 +323,7 @@ async function loadLive(){const b=$("live");b.disabled=true;b.textContent="Loadi
     full=true;b.hidden=true}catch(e){b.textContent="Not available here"}drawSongs()}
 // A trending sound suggests a look and opening words, unless she has already picked her own. Going back to a song undoes that.
 let before=null;
-function suggest(s){const mine=!Object.values(LINES).flat().includes(S.line)&&!SOUNDS().some(q=>q.line==S.line);
+function suggest(s){const mine=!LINES.includes(S.line)&&!SOUNDS().some(q=>q.line==S.line);
   if(before&&S.look==before.look2&&S.line==before.line2){S.look=before.look;S.line=before.line;S.auto=before.auto}before=null;
   if(SOUNDS().includes(s)){const b={look:S.look,line:S.line,auto:S.auto};if(S.auto!==false&&LOOKS[s.look])S.look=s.look;if(!mine&&s.line)S.line=s.line;before={...b,look2:S.look,line2:S.line}}
   $("line").value=S.line}
@@ -371,9 +367,9 @@ function draw(){tiles();
     $("startL").hidden=!p.el;if(p.el){$("start").max=Math.max(0,p.dur-1).toFixed(1);$("start").value=p.start;$("startT").textContent=p.start.toFixed(1)+" seconds"}
     for(const b of $("hold").children)b.setAttribute("aria-pressed",+b.dataset.v==p.hold);
     $("left").disabled=$("first").disabled=sel==0;$("right").disabled=sel==photos.length-1;$("del").disabled=photos.length<2;$("again").disabled=photos.length>19}
-  for(const id of["subject","pace"])for(const b of $(id).children)b.setAttribute("aria-pressed",b.dataset.v==S[id]);
+  for(const b of $("pace").children)b.setAttribute("aria-pressed",b.dataset.v==S.pace);
   $("looks").replaceChildren(...Object.entries(LOOKS).map(([k,l])=>{const b=document.createElement("button"),s=document.createElement("small");b.dataset.v=k;b.append(l.n,s);s.textContent=l.d;b.setAttribute("aria-pressed",k==S.look);b.onclick=()=>{S.look=k;S.auto=false;keep();draw();start()};return b}));
-  $("lines").replaceChildren(...LINES[S.subject].map(t=>{const b=document.createElement("button");b.textContent=t;b.setAttribute("aria-pressed",t==S.line);b.onclick=()=>{S.line=$("line").value=t;draw();start()};return b}));
+  $("lines").replaceChildren(...LINES.map(t=>{const b=document.createElement("button");b.textContent=t;b.setAttribute("aria-pressed",t==S.line);b.onclick=()=>{S.line=$("line").value=t;draw();start()};return b}));
   drawSongs();stats();info()}
 let allSounds=false;
 function drawSongs(){const l=ranked();if(!S.song||!find(S.song))S.song=l[0]?key(l[0]):null;
@@ -385,7 +381,7 @@ function drawSongs(){const l=ranked();if(!S.song||!find(S.song))S.song=l[0]?key(
   const all=ranked(SOUNDS()),few=allSounds?all:all.slice(0,3);if(s&&all.includes(s)&&!few.includes(s))few.push(s);$("soundBox").hidden=!all.length;$("moreSounds").hidden=few.length==all.length;
   $("sounds").replaceChildren(...few.map(s=>{const d=document.createElement("div"),b=row(s);d.className="sound"+(key(s)==S.song?" on":"");d.append(b);if(!s.preview){const a=document.createElement("a");a.href=`https://www.instagram.com/reels/audio/${encodeURIComponent(s.ig)}/`;a.target="_blank";a.rel="noopener";a.textContent="Listen in Instagram";a.setAttribute("aria-label",`Listen to ${s.title} in Instagram`);d.append(a)}return d}));
   const age=(Date.parse(today())-Date.parse(DATA().updated))/864e5;$("more").hidden=full||l.length<5;
-  $("songNote").textContent=age>21?`This list was last refreshed ${Math.round(age/7)} weeks ago. "Most popular today" is always current.`:"Songs trending on Reels, best match first. The song sets how fast the pictures change.";
+  $("songNote").textContent=age>21?`This list was last refreshed ${Math.round(age/7)} weeks ago. "Most popular today" is always current.`:"Songs trending on Reels. The song sets how fast the pictures change.";
   const c=$("credit");c.hidden=!s?.store;if(s?.store){const a=document.createElement("a");a.href=/^https:/.test(s.store)?s.store:"#";a.target="_blank";a.rel="noopener";a.textContent=`${s.title} on Apple Music`;a.style.color="inherit";c.replaceChildren("Preview from Apple: ",a)}}
 
 $("pick").onclick=()=>$("files").click();
@@ -413,7 +409,6 @@ st.onpointerdown=e=>{const b=e.target.closest("button");if(!b||e.button)return;s
 st.onpointermove=e=>{if(!g||e.pointerId!=g.id)return;g.x=e.clientX;if(g.on)slide();else if(Math.abs(g.x-g.x0)>7){if(g.mouse)lift();else{clearTimeout(g.timer);g=null}}};
 const drop=()=>{if(!g)return;clearTimeout(g.timer);cancelAnimationFrame(g.r);const was=g;g=null;if(!was.on)return;skip=true;setTimeout(()=>skip=false,60);const order=[...st.children].map(b=>b._p),cur=photos[sel];if(order.some((p,i)=>p!=photos[i])){snap();photos=order;sel=cur?photos.indexOf(cur):-1}draw()};
 st.onpointerup=st.onpointercancel=drop;st.addEventListener("touchmove",e=>{if(g?.on)e.preventDefault()},{passive:false});st.oncontextmenu=e=>e.preventDefault();
-$("subject").onclick=e=>{const v=e.target.dataset.v;if(!v)return;const was=LINES[S.subject].includes(S.line);S.subject=v;autoLook();S.song=null;stop();if(was&&!LINES[v].includes(S.line))S.line=$("line").value=LINES[v][0];keep();draw()};
 $("pace").onclick=e=>{if(!e.target.dataset.v)return;S.pace=+e.target.dataset.v;keep();draw();start()};
 $("line").oninput=e=>{S.line=e.target.value;for(const b of $("lines").children)b.setAttribute("aria-pressed",b.textContent==S.line);if(!playing)paint(.6)};
 $("moreSounds").onclick=()=>{allSounds=true;drawSongs()};$("more").onclick=()=>{full=true;drawSongs()};$("live").onclick=loadLive;
